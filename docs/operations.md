@@ -37,11 +37,17 @@
 ## SEO と共有画像
 
 - サイトの URL は `src/lib/site.ts`（既定は https://temora.lifecore.jp、`NEXT_PUBLIC_SITE_URL` で上書き可・任意）。タイトル・説明・Open Graph・X のカードは `src/app/layout.tsx`
-- `robots.txt`（`src/app/robots.ts`）：会議（`/r/`）と料金の試作（`/pricing`）を検索の対象外にしている。会議の画面にはページ側でも `noindex` を付けている（利用者の案が載るため、**検索に載せない**）
+- `robots.txt`（`src/app/robots.ts`）：会議（`/r/`）は **robots.txt では止めず、noindex（メタと `X-Robots-Tag`）で検索から外す**。止めると noindex が読まれず、X などの共有カードも出なくなる。AI のクローラーだけ `/r/` を禁止
+- `openGraph` をページ側で書くと、親の設定が画像ごと消える。`src/lib/site.ts` の `OPEN_GRAPH` を展開して使う
+- 招待リンクの共有カードに、会議の題名や案は出さない
 - `sitemap.xml`（`src/app/sitemap.ts`）：トップと応援ページ。公開ページを増やしたら追加する
 - 共有画像（OG 画像）：`src/app/og-image.tsx` で生成。文言は `src/app/og-text.ts`。**文言を変えたら `npm run og:font` で、画像用のフォント（使う文字だけを抜き出した Zen Maru Gothic）を作り直す**。フォントにない文字（例: ✕）は描画されないので、記号は図形で描く
-- 共有画像の生成は、`opengraph-image` だけビルド時ではなくリクエストのたびになっている（`twitter-image` はビルド時）。中身は同じで負荷も小さいので、そのままにしている
 - スマホのホーム画面用アイコンは `src/app/apple-icon.tsx`
+
+## セキュリティヘッダー
+
+- CSP などは `src/lib/security-headers.ts`（`next.config.ts` で適用）。**外部のスクリプト・画像・通信先（Stripe・解析など）を足すときは、ここに追加しないとブラウザで止められる**
+- 通信先の Convex は、ビルド時の `NEXT_PUBLIC_CONVEX_URL` から決まる
 
 ## テストと確認
 
@@ -53,11 +59,14 @@
 ## 費用と上限
 
 - 判定は Claude Haiku 5.5（1回約0.15円）。会議1つあたり、やり直しを含めても1円前後
-- 上限：アカウントごとに1日5会議（`src/lib/plans.ts`）、サイト全体で1日300回の AI 呼び出し（`AI_DAILY_LIMIT`）
+- 上限：アカウントごとに1日3会議、1会議あたり「AI で型にそろえる」30回・判定と改訂10回（`src/lib/plans.ts`）、サイト全体で1日300回の AI 呼び出し（`AI_DAILY_LIMIT`）
 - 今の AI 費用はすべて運営（開発者）の負担
 
 ## まだ終わっていないこと・確認待ち
 
+- **課金の前に必要なこと**の一覧は [billing-readiness.md](billing-readiness.md)
+- **dev の `ANTHROPIC_API_KEY` が無効**（2026-12-25 に 401 を確認）。`npm run smoke` と `aiEval:compare` が動かない。本番のキーも要確認
+- 案と軸が多い会議は、判定の出力が上限（16,000トークン）に入りきらず失敗する。キーを直したら実測して対応する
 - Anthropic Console で月の利用額の上限を設定する（開発者が行う）
 - dev の Google ログインの値が仮のまま。本番と同じ OAuth クライアントを使い、リダイレクト URI に `https://rapid-falcon-985.convex.site/oauth/google/callback` を追加して、dev にも ID とシークレットを入れる
 - 料金プランは検討中（[pricing-ideas.md](pricing-ideas.md)）。個人プランと法人・団体プランに分ける案を試作（`/pricing`）に反映済み。課金そのものは未実装
@@ -69,5 +78,6 @@
 
 - [decisions.md](decisions.md)：決めたことと理由
 - [prototypes.md](prototypes.md)：試作・開発環境のみのもの
+- [billing-readiness.md](billing-readiness.md)：課金を始める前の点検
 - [model-eval.md](model-eval.md)：判定モデルの比較
 - [db-choice.md](db-choice.md)：Convex を選んだ理由

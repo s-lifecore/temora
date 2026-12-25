@@ -8,3 +8,4 @@
 | [decisions.md](decisions.md)                 | 決めたことのログ                          |
 | [db-choice.md](db-choice.md)                 | DB／バックエンドに Convex を選んだ理由    |
 | [notes.md](notes.md)                         | 雑メモ                                    |
+| [billing-readiness.md](billing-readiness.md) | 課金を始める前の点検                      |
