@@ -6,17 +6,19 @@ export function DocumentPage({
   title,
   lead,
   updated,
+  wide,
   children,
 }: {
   title: string;
   lead?: string;
   updated?: string;
+  wide?: boolean;
   children: React.ReactNode;
 }) {
   return (
     <div data-design="simple" className="min-h-screen">
-      <ThemeDecor design="simple" />
-      <main className="mx-auto max-w-xl px-4 py-10">
+      {!wide && <ThemeDecor design="simple" />}
+      <main className={`mx-auto max-w-xl px-4 py-10 ${wide ? "md:max-w-4xl lg:max-w-6xl lg:px-6" : ""}`}>
         <header className="mb-6">
           <Link href="/" className="text-sm font-semibold text-accent">
             Temora

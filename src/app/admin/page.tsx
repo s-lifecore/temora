@@ -9,13 +9,13 @@ export default async function AdminPage() {
   if (process.env.NODE_ENV === "development") {
     const { DevAdmin } = await import("./dev");
     return (
-      <DocumentPage title="管理">
+      <DocumentPage title="管理" wide>
         <DevAdmin />
       </DocumentPage>
     );
   }
   return (
-    <DocumentPage title="管理">
+    <DocumentPage title="管理" wide>
       <Admin />
     </DocumentPage>
   );

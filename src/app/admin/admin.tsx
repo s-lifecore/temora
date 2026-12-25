@@ -18,14 +18,14 @@ export function Admin() {
 
   if (!isAuthenticated)
     return (
-      <section className="card space-y-3">
+      <section className="card max-w-md space-y-3">
         <GoogleButton loading={isLoading} />
       </section>
     );
   if (status === undefined) return <p className="text-sm text-muted">読み込み中…</p>;
   return (
     <div className="space-y-5">
-      {status === "none" && <p className="card text-sm">このアカウントでは開けません。</p>}
+      {status === "none" && <p className="card max-w-md text-sm">このアカウントでは開けません。</p>}
       {status === "needsCode" && <CodeForm />}
       {status === "ok" && <Dashboard />}
       <p className="text-center">
@@ -63,7 +63,7 @@ function CodeForm() {
     });
 
   return (
-    <section className="card space-y-4">
+    <section className="card max-w-md space-y-4">
       <h2 className="font-bold">確認コード</h2>
       {!sent ? (
         <button type="button" className="btn w-full" disabled={busy} onClick={request}>
@@ -123,8 +123,7 @@ function Dashboard() {
   };
 
   return (
-    <>
-      <Stats />
+    <DashboardLayout stats={<Stats />}>
       <Inquiries
         items={items}
         done={done}
@@ -133,7 +132,16 @@ function Dashboard() {
         onDone={(i) => run(update({ id: i._id, done: !i.done }))}
         onRemove={(i) => run(remove({ id: i._id }))}
       />
-    </>
+    </DashboardLayout>
+  );
+}
+
+export function DashboardLayout({ stats, children }: { stats: React.ReactNode; children: React.ReactNode }) {
+  return (
+    <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_21rem]">
+      <div className="min-w-0">{stats}</div>
+      <section className="min-w-0 space-y-3">{children}</section>
+    </div>
   );
 }
 
@@ -154,7 +162,7 @@ export function Inquiries({
 }) {
   return (
     <>
-      <h2 className="pt-3 font-bold">お問い合わせ</h2>
+      <h2 className="font-bold">お問い合わせ</h2>
       <div className="flex gap-2" role="group" aria-label="お問い合わせの絞り込み">
         {[false, true].map((d) => (
           <button
@@ -195,7 +203,7 @@ function InquiryList({
 }) {
   if (items.length === 0) return <p className="card text-sm text-muted">ありません。</p>;
   return (
-    <ul className="space-y-3">
+    <ul className="grid items-start gap-3 md:grid-cols-2 lg:grid-cols-1">
       {items.map((i) => (
         <li key={i._id} className="card space-y-3 text-sm">
           <div className="flex flex-wrap justify-between gap-2">

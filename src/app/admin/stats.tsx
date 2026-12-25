@@ -143,7 +143,7 @@ function Numbers({ totals }: { totals: StatsData["totals"] }) {
         <Breakdown title="上限に当たった回数" rows={LIMITS.map(([key, label]) => [label, n(key)])} />
       </div>
       <h3 className="pt-2 text-sm font-bold">AI のトークンと費用</h3>
-      <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+      <div className="grid grid-cols-2 gap-2 md:grid-cols-4 lg:grid-cols-2 xl:grid-cols-4">
         <Tile label="入力トークン" value={tokens("input").toLocaleString()} />
         <Tile label="出力トークン" value={tokens("output").toLocaleString()} />
         <Tile label="費用の目安" value={yen(nano)} note={`$${(nano / 1e9).toFixed(4)}`} />
@@ -165,7 +165,7 @@ function Numbers({ totals }: { totals: StatsData["totals"] }) {
 function Charts({ daily }: { daily: StatsData["daily"] }) {
   const days = daily.map((d) => d.day);
   return (
-    <div className="space-y-3">
+    <div className="grid gap-3 md:grid-cols-2">
       <LineChart
         title="会議の数"
         days={days}

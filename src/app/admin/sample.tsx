@@ -5,7 +5,7 @@ import type { Id } from "../../../convex/_generated/dataModel";
 import { costNano } from "@/lib/ai-cost";
 import { daysUntil } from "@/lib/time";
 import { useJstDay } from "@/lib/use-jst-day";
-import { Inquiries, type Inquiry } from "./admin";
+import { DashboardLayout, Inquiries, type Inquiry } from "./admin";
 import { StatsView } from "./stats";
 
 const inquiry = (n: number, kind: Inquiry["kind"], message: string, name?: string, done = false): Inquiry => ({
@@ -54,30 +54,33 @@ export function Sample() {
   const roulette = Math.round(decided * 0.1);
 
   return (
-    <div className="space-y-5">
-      <StatsView
-        days={days}
-        onDays={setDays}
-        overview={{ openInquiries: items.filter((i) => !i.done).length, stalledRooms: 1, aiLimit: LIMIT }}
-        stats={{
-          daily,
-          totals: {
-            created,
-            closed,
-            closedMembers: Math.round(closed * 4.6),
-            closedIdeas: Math.round(closed * 8.2),
-            revised: Math.round(closed * 0.15),
-            "decided:approval": decided - most - roulette,
-            "decided:most": most,
-            "decided:roulette": roulette,
-            "limit:rooms": days / 7 > 2 ? 6 : 1,
-            "limit:ideas": 2,
-            ...usage("assist", 0.3),
-            ...usage("judge", 0.6),
-            ...usage("revise", 0.1),
-          },
-        }}
-      />
+    <DashboardLayout
+      stats={
+        <StatsView
+          days={days}
+          onDays={setDays}
+          overview={{ openInquiries: items.filter((i) => !i.done).length, stalledRooms: 1, aiLimit: LIMIT }}
+          stats={{
+            daily,
+            totals: {
+              created,
+              closed,
+              closedMembers: Math.round(closed * 4.6),
+              closedIdeas: Math.round(closed * 8.2),
+              revised: Math.round(closed * 0.15),
+              "decided:approval": decided - most - roulette,
+              "decided:most": most,
+              "decided:roulette": roulette,
+              "limit:rooms": days / 7 > 2 ? 6 : 1,
+              "limit:ideas": 2,
+              ...usage("assist", 0.3),
+              ...usage("judge", 0.6),
+              ...usage("revise", 0.1),
+            },
+          }}
+        />
+      }
+    >
       <Inquiries
         items={items.filter((i) => i.done === done)}
         done={done}
@@ -85,6 +88,6 @@ export function Sample() {
         onDone={(i) => setItems(items.map((x) => (x._id === i._id ? { ...x, done: !x.done } : x)))}
         onRemove={(i) => setItems(items.filter((x) => x._id !== i._id))}
       />
-    </div>
+    </DashboardLayout>
   );
 }
