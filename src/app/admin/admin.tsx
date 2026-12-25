@@ -125,6 +125,35 @@ function Dashboard() {
   return (
     <>
       <Stats />
+      <Inquiries
+        items={items}
+        done={done}
+        onFilter={setDone}
+        error={error}
+        onDone={(i) => run(update({ id: i._id, done: !i.done }))}
+        onRemove={(i) => run(remove({ id: i._id }))}
+      />
+    </>
+  );
+}
+
+export function Inquiries({
+  items,
+  done,
+  onFilter,
+  error,
+  onDone,
+  onRemove,
+}: {
+  items: Inquiry[] | undefined;
+  done: boolean;
+  onFilter: (done: boolean) => void;
+  error?: string;
+  onDone: (i: Inquiry) => void;
+  onRemove: (i: Inquiry) => void;
+}) {
+  return (
+    <>
       <h2 className="pt-3 font-bold">お問い合わせ</h2>
       <div className="flex gap-2" role="group" aria-label="お問い合わせの絞り込み">
         {[false, true].map((d) => (
@@ -133,7 +162,7 @@ function Dashboard() {
             type="button"
             aria-pressed={done === d}
             className={done === d ? "btn" : "btn-ghost"}
-            onClick={() => setDone(d)}
+            onClick={() => onFilter(d)}
           >
             {d ? "対応済み" : "未対応"}
           </button>
@@ -143,10 +172,9 @@ function Dashboard() {
       {items && (
         <InquiryList
           items={items}
-          onDone={(i) => run(update({ id: i._id, done: !i.done }))}
+          onDone={onDone}
           onRemove={(i) => {
-            if (window.confirm("このお問い合わせを削除します。元に戻せません。削除しますか？"))
-              run(remove({ id: i._id }));
+            if (window.confirm("このお問い合わせを削除します。元に戻せません。削除しますか？")) onRemove(i);
           }}
         />
       )}
@@ -154,9 +182,9 @@ function Dashboard() {
   );
 }
 
-type Inquiry = Doc<"inquiries">;
+export type Inquiry = Doc<"inquiries">;
 
-export function InquiryList({
+function InquiryList({
   items,
   onDone,
   onRemove,
