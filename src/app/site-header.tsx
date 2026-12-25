@@ -6,16 +6,16 @@ import { billingVisible } from "@/lib/billing";
 
 export function SiteHeader({ wide, room }: { wide?: boolean; room?: boolean }) {
   const { isAuthenticated, isLoading } = useConvexAuth();
-  const link = "rounded-lg px-2.5 py-1.5 hover:bg-accent-soft";
+  const link = "rounded-lg px-2 py-1.5 whitespace-nowrap hover:bg-accent-soft sm:px-3";
   return (
     <header className="relative z-10 border-b border-line bg-card">
       <div
         className={`mx-auto flex h-13 items-center justify-between gap-3 px-4 text-sm lg:px-6 ${wide ? "max-w-6xl" : "max-w-5xl"}`}
       >
-        <Link href="/" className="font-bold text-accent">
-          Temora <span className="text-xs font-normal text-muted">テモラ</span>
+        <Link href="/" className="font-bold whitespace-nowrap text-accent">
+          Temora <span className="hidden text-xs font-normal text-muted sm:inline">テモラ</span>
         </Link>
-        <nav aria-label="メニュー" className="flex items-center gap-1 font-semibold">
+        <nav aria-label="メニュー" className="-mr-2 flex items-center font-semibold sm:gap-1">
           {!room && billingVisible() && (
             <Link href="/pricing" className={link}>
               料金
