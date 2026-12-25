@@ -8,6 +8,7 @@ import type { Doc } from "../../../convex/_generated/dataModel";
 import { errorText } from "@/lib/client";
 import { INQUIRY_KINDS } from "@/lib/inquiry";
 import { formatDateTime } from "@/lib/time";
+import { ExpiryNote } from "../expiry-note";
 import { GoogleButton } from "../google-button";
 import { Stats } from "./stats";
 
@@ -214,6 +215,11 @@ function InquiryList({
           <p className="text-xs break-all text-muted">
             {i.name ?? "（名前なし）"}・{i.email}
           </p>
+          {i.expiresAt && (
+            <p className="text-xs text-muted">
+              <ExpiryNote at={i.expiresAt} />
+            </p>
+          )}
           <div className="flex flex-wrap items-center gap-2">
             <a
               className="btn"

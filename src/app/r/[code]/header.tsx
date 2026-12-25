@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { STEP_ICONS } from "@/lib/designs";
 import { formatDateTime } from "@/lib/time";
+import { ExpiryNote } from "../../expiry-note";
 import type { RoomView } from "./room";
 
 const STEPS = [
@@ -93,6 +94,7 @@ export function Header({ view }: { view: RoomView }) {
             {DEADLINE_LABEL[room.phase]} {formatDateTime(deadline)}（{remaining(deadline, now)}）
           </span>
         )}
+        <ExpiryNote at={room.expiresAt} />
       </div>
 
       <ul className="flex flex-wrap gap-1.5">

@@ -4,6 +4,8 @@ import type { Doc, Id } from "./_generated/dataModel";
 import type { MutationCtx, QueryCtx } from "./_generated/server";
 import { bump } from "./stats";
 import { jstDay, jstDayStart } from "../src/lib/time";
+import { planOf } from "../src/lib/plans";
+import { expiryFrom } from "../src/lib/retention";
 import { buildAxes, decide, shortlist, type MarkTable, type Outcome } from "../src/lib/rules";
 
 export const HOUR = 3_600_000;
@@ -54,6 +56,9 @@ export async function roomsCreatedToday(ctx: QueryCtx, ownerId: Id<"users">): Pr
   const deleted = (await ctx.db.get(ownerId))?.deletedRoomTimes ?? [];
   return rooms.filter((r) => r._creationTime >= since).length + deleted.filter((t) => t >= since).length;
 }
+
+export const roomExpiry = (room: Pick<Doc<"rooms">, "plan">, base = Date.now()) =>
+  expiryFrom(base, planOf(room.plan).keepDays);
 
 export async function deleteRoom(ctx: MutationCtx, room: Doc<"rooms">) {
   for (const table of ["marks", "votes", "feedback"] as const) {
@@ -222,6 +227,7 @@ export async function openVoting(
     shortlist: sl.ids as Id<"ideas">[],
     excluded: sl.excluded.map((e) => ({ ideaId: e.id as Id<"ideas">, axisIds: e.axisIds })),
     phaseDeadline,
+    expiresAt: roomExpiry(room, phaseDeadline),
     aiError: undefined,
   });
   await scheduleDeadline(ctx, { ...room, phase: "voting" }, phaseDeadline);
@@ -234,6 +240,7 @@ export async function applyOutcome(ctx: MutationCtx, room: Doc<"rooms">, outcome
       phase: "decided",
       decidedIdeaId: outcome.ideaId as Id<"ideas">,
       decidedBy: outcome.by,
+      expiresAt: roomExpiry(room),
       phaseDeadline: undefined,
     });
     return;
@@ -247,6 +254,7 @@ export async function applyOutcome(ctx: MutationCtx, room: Doc<"rooms">, outcome
         tieIds: ids,
         decidedIdeaId: ids[Math.floor(Math.random() * ids.length)],
         decidedBy: "roulette",
+        expiresAt: roomExpiry(room),
         phaseDeadline: undefined,
       });
     } else {
@@ -255,7 +263,7 @@ export async function applyOutcome(ctx: MutationCtx, room: Doc<"rooms">, outcome
     return;
   }
   const phaseDeadline = Date.now() + room.voteHours * HOUR;
-  await ctx.db.patch(room._id, { phase: "feedback", phaseDeadline });
+  await ctx.db.patch(room._id, { phase: "feedback", phaseDeadline, expiresAt: roomExpiry(room, phaseDeadline) });
   await scheduleDeadline(ctx, { ...room, phase: "feedback" }, phaseDeadline);
 }
 

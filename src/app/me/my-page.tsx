@@ -10,6 +10,7 @@ import { api } from "../../../convex/_generated/api";
 import { errorText, loadSession, saveSession } from "@/lib/client";
 import { formatDateTime } from "@/lib/time";
 import { useJstDay } from "@/lib/use-jst-day";
+import { ExpiryNote } from "../expiry-note";
 import { GoogleButton } from "../google-button";
 
 export function MyPage() {
@@ -209,10 +210,13 @@ function RoomSection({
                 </span>
                 <span className="font-bold break-words">{r.title}</span>
                 {r.decided && <span className="text-sm break-words">決まった案：{r.decided}</span>}
-                <span className="mt-auto text-xs text-muted">
-                  {r.phase !== "decided" && r.deadline
-                    ? `締切 ${formatDateTime(r.deadline)}`
-                    : `作成 ${formatDateTime(r.createdAt)}`}
+                <span className="mt-auto flex flex-col gap-1 text-xs text-muted">
+                  <span>
+                    {r.phase !== "decided" && r.deadline
+                      ? `締切 ${formatDateTime(r.deadline)}`
+                      : `作成 ${formatDateTime(r.createdAt)}`}
+                  </span>
+                  <ExpiryNote at={r.expiresAt} />
                 </span>
               </button>
             </li>

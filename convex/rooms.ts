@@ -27,6 +27,7 @@ import {
   requirePhase,
   roomsCreatedToday,
   roomByCode,
+  roomExpiry,
   scheduleAi,
   scheduleCollectDeadline,
   sha256,
@@ -88,6 +89,7 @@ async function createRoom(
     tieMode: args.tieMode,
     design: args.design ?? "simple",
     collectDeadline: args.collectDeadline,
+    expiresAt: roomExpiry({ plan: owner.plan }, args.collectDeadline),
     voteHours: args.voteHours,
     phase: "collecting",
     round: 1,
@@ -162,6 +164,7 @@ export const mine = query({
         title: room.title,
         phase: room.phase,
         createdAt: room._creationTime,
+        expiresAt: room.expiresAt ?? null,
         deadline: room.phase === "collecting" ? room.collectDeadline : (room.phaseDeadline ?? null),
         decided: room.decidedIdeaId ? ((await ctx.db.get(room.decidedIdeaId))?.title ?? null) : null,
         waitingForHost: room.phase === "tie" || aiStopped(room),
@@ -361,7 +364,12 @@ export const host = mutation({
     if (action === "pick") {
       if (room.phase !== "tie" || !ideaId || !room.tieIds.includes(ideaId)) fail("同数の案の中から選んでください");
       await bump(ctx, "decided:manual");
-      await ctx.db.patch(room._id, { phase: "decided", decidedIdeaId: ideaId, decidedBy: "manual" });
+      await ctx.db.patch(room._id, {
+        phase: "decided",
+        decidedIdeaId: ideaId,
+        decidedBy: "manual",
+        expiresAt: roomExpiry(room),
+      });
     }
   },
 });
@@ -493,6 +501,7 @@ export const view = query({
         phase: room.phase,
         round: room.round,
         phaseDeadline: room.phaseDeadline ?? null,
+        expiresAt: room.expiresAt ?? null,
         shortlist: room.shortlist as string[],
         excluded: room.excluded.map((e) => ({ id: e.ideaId as string, axisIds: e.axisIds })),
         tieIds: room.tieIds as string[],

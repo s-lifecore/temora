@@ -7,6 +7,7 @@ import { postToDiscord } from "./discord";
 import { AUTO_AI_ATTEMPTS, aiDailyLimit, fail, sha256 } from "./model";
 import type { StatKey } from "./stats";
 import { daysUntil } from "../src/lib/time";
+import { INQUIRY_KEEP_DAYS, expiryFrom } from "../src/lib/retention";
 
 const CODE_TTL = 10 * MINUTE;
 const ADMIN_TTL = 12 * HOUR;
@@ -179,7 +180,9 @@ export const setDone = mutation({
   args: { id: v.id("inquiries"), done: v.boolean() },
   handler: async (ctx, { id, done }) => {
     await requireAdmin(ctx);
-    await ctx.db.patch(id, { done });
+    const inquiry = await ctx.db.get(id);
+    if (!inquiry || inquiry.done === done) return;
+    await ctx.db.patch(id, { done, expiresAt: done ? expiryFrom(Date.now(), INQUIRY_KEEP_DAYS) : undefined });
   },
 });
 

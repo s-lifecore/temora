@@ -30,7 +30,7 @@ export const PRICING_OPTIONS: PricingOption[] = [
     id: "record",
     label: "決定の記録",
     choices: [
-      { id: "30d", label: "30日保存", detail: "", price: 0 },
+      { id: "90d", label: "90日保存", detail: "", price: 0 },
       { id: "1y", label: "1年保存＋書き出し", detail: "決定の理由を PDF・CSV で残せる", price: 200 },
     ],
   },

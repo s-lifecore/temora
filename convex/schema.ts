@@ -41,7 +41,11 @@ export default defineSchema({
     email: v.string(),
     message: v.string(),
     done: v.boolean(),
-  }).index("by_done", ["done"]),
+    // 対応済みにしたときに入る。未対応に戻すと消える
+    expiresAt: v.optional(v.number()),
+  })
+    .index("by_done", ["done"])
+    .index("by_done_expiry", ["done", "expiresAt"]),
 
   // 日ごとの件数だけを残す（誰の、どの会議かは持たない）。会議が削除されても数字は変わらない
   dailyStats: defineTable({
@@ -80,6 +84,7 @@ export default defineSchema({
     shortlist: v.array(v.id("ideas")),
     excluded: v.array(v.object({ ideaId: v.id("ideas"), axisIds: v.array(v.string()) })),
     phaseDeadline: v.optional(v.number()),
+    expiresAt: v.optional(v.number()),
     tieIds: v.array(v.id("ideas")),
     decidedIdeaId: v.optional(v.id("ideas")),
     decidedBy: v.optional(
@@ -93,7 +98,8 @@ export default defineSchema({
   })
     .index("by_code", ["code"])
     .index("by_phase", ["phase", "aiAttempts"])
-    .index("by_owner", ["ownerId"]),
+    .index("by_owner", ["ownerId"])
+    .index("by_expiry", ["expiresAt"]),
 
   members: defineTable({
     roomId: v.id("rooms"),

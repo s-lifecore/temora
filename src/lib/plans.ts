@@ -3,6 +3,8 @@ export type PlanId = "free";
 export type Plan = {
   label: string;
   roomsPerDay: number;
+  // 会議が決まってから（決まらなければ最後の締切から）、自動で削除するまでの日数
+  keepDays: number;
   maxMembers: number;
   maxIdeasPerMember: number;
   assistPerMember: number;
@@ -15,6 +17,7 @@ export const PLANS: Record<PlanId, Plan> = {
   free: {
     label: "無料",
     roomsPerDay: 3,
+    keepDays: 90,
     maxMembers: 12,
     maxIdeasPerMember: 5,
     assistPerMember: 5,
