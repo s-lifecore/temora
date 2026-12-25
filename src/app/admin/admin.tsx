@@ -8,6 +8,7 @@ import type { Doc } from "../../../convex/_generated/dataModel";
 import { errorText } from "@/lib/client";
 import { INQUIRY_KINDS } from "@/lib/inquiry";
 import { formatDateTime } from "@/lib/time";
+import { ConfirmDialog } from "../confirm-dialog";
 import { ExpiryNote } from "../expiry-note";
 import { GoogleButton } from "../google-button";
 import { Stats } from "./stats";
@@ -161,6 +162,7 @@ export function Inquiries({
   onDone: (i: Inquiry) => void;
   onRemove: (i: Inquiry) => void;
 }) {
+  const [removing, setRemoving] = useState<Inquiry | null>(null);
   return (
     <>
       <h2 className="font-bold">お問い合わせ</h2>
@@ -178,14 +180,19 @@ export function Inquiries({
         ))}
       </div>
       {error && <p className="text-sm text-x">{error}</p>}
-      {items && (
-        <InquiryList
-          items={items}
-          onDone={onDone}
-          onRemove={(i) => {
-            if (window.confirm("このお問い合わせを削除します。元に戻せません。削除しますか？")) onRemove(i);
-          }}
-        />
+      {items && <InquiryList items={items} onDone={onDone} onRemove={setRemoving} />}
+      {removing && (
+        <ConfirmDialog
+          title="お問い合わせを削除しますか？"
+          action="削除する"
+          onConfirm={() => onRemove(removing)}
+          onClose={() => setRemoving(null)}
+        >
+          <p className="line-clamp-3 rounded-xl border border-line p-3 break-words text-muted">
+            <b className="text-fg">{INQUIRY_KINDS[removing.kind]}</b>：{removing.message}
+          </p>
+          <p>削除すると、元に戻せません。</p>
+        </ConfirmDialog>
       )}
     </>
   );
