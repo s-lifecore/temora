@@ -64,7 +64,7 @@ const room = () => ({
   voteHours: 24,
 });
 
-const TABLES = ["rooms", "members", "ideas", "marks", "votes", "feedback"] as const;
+const TABLES = ["rooms", "members", "ideas", "marks", "votes", "feedback", "hostKeys"] as const;
 const counts = (t: T) =>
   t.run(async (ctx) => Promise.all(TABLES.map(async (n) => (await ctx.db.query(n).collect()).length)));
 
@@ -121,6 +121,77 @@ describe("会議の削除", () => {
     expect(await as.query(api.rooms.myQuota, {})).toMatchObject({ used: 0 });
     await make(as);
     expect(await as.query(api.rooms.myQuota, {})).toMatchObject({ used: 1 });
+  });
+});
+
+describe("マイページ", () => {
+  const list = async (as: Pick<T, "query">) =>
+    (await as.query(api.rooms.mine, { paginationOpts: { numItems: 30, cursor: null } })).page;
+
+  it("自分が作った会議だけを、新しい順に出す", async () => {
+    const t = setup();
+    const a = await signUp(t, "a");
+    const b = await signUp(t, "b");
+    const first = await make(a.as);
+    await make(b.as);
+    vi.setSystemTime(Date.now() + 1000);
+    const second = await make(a.as);
+    expect((await list(a.as)).map((r) => r.code)).toEqual([second.code, first.code]);
+    expect(await list(t)).toEqual([]);
+  });
+
+  it("作った本人は別の端末でもホストとして開け、元の端末の鍵も使い続けられる", async () => {
+    const t = setup();
+    const { as, userId } = await signUp(t, "a");
+    const { code, token, memberId } = await make(as);
+    const phone = await signIn(t, userId);
+    expect(await phone.query(api.rooms.joinInfo, { code })).toMatchObject({ owned: true });
+    const opened = await phone.mutation(api.rooms.openAsHost, { code });
+    expect(opened.memberId).toBe(memberId);
+    expect(opened.token).not.toBe(token);
+    for (const k of [token, opened.token])
+      expect((await t.query(api.rooms.view, { code, token: k })).me).toMatchObject({ id: memberId, isHost: true });
+    expect(await phone.mutation(api.rooms.openAsHost, { code, token: opened.token })).toEqual(opened);
+    expect(await phone.mutation(api.rooms.openAsHost, { code, token })).toMatchObject({ token });
+    expect((await counts(t)).at(-1)).toBe(1);
+
+    const guest = await join(t, code);
+    expect((await phone.mutation(api.rooms.openAsHost, { code, token: guest.token })).token).not.toBe(guest.token);
+    expect((await t.query(api.rooms.view, { code, token: guest.token })).me.isHost).toBe(false);
+  });
+
+  it("他人やログインしていない人は開けず、会議があるかどうかも分からない", async () => {
+    const t = setup();
+    const a = await signUp(t, "a");
+    const b = await signUp(t, "b");
+    const { code, token } = await make(a.as);
+    const testRoom = await t.run((ctx) => ctx.db.query("rooms").first());
+    for (const as of [t, b.as]) {
+      expect(await as.query(api.rooms.joinInfo, { code })).toMatchObject({ owned: false });
+      for (const args of [{ code }, { code, token }, { code: "ZZZZZZZZ" }])
+        await expect(as.mutation(api.rooms.openAsHost, args)).rejects.toThrow("あなたが作った会議の中に見つかりません");
+    }
+    // 持ち主のいない会議（テスト用に作られたもの）も、誰も開けない
+    await t.run((ctx) => ctx.db.patch(testRoom!._id, { ownerId: undefined }));
+    for (const as of [t, a.as])
+      await expect(as.mutation(api.rooms.openAsHost, { code })).rejects.toThrow("見つかりません");
+  });
+
+  it("鍵は1会議10個までで古いものから無効になり、会議を消すと残らない", async () => {
+    const t = setup();
+    const { as } = await signUp(t, "a");
+    const { code, token } = await make(as);
+    const tokens: string[] = [];
+    for (let i = 0; i < 11; i++) {
+      vi.setSystemTime(Date.now() + 1000);
+      tokens.push((await as.mutation(api.rooms.openAsHost, { code })).token);
+    }
+    expect((await counts(t)).at(-1)).toBe(10);
+    await expect(t.query(api.rooms.view, { code, token: tokens[0] })).rejects.toThrow("参加情報が見つかりません");
+    await t.query(api.rooms.view, { code, token: tokens[1] });
+    await t.query(api.rooms.view, { code, token });
+    await t.mutation(api.rooms.remove, { code, token: tokens[10] });
+    expect(await counts(t)).toEqual(TABLES.map(() => 0));
   });
 });
 

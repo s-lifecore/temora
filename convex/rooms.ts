@@ -1,3 +1,4 @@
+import { paginationOptsValidator } from "convex/server";
 import { getAuthUserId } from "@convex-dev/auth/server";
 import { v, type ObjectType } from "convex/values";
 import type { Doc, Id } from "./_generated/dataModel";
@@ -14,6 +15,7 @@ import {
   deleteRoom,
   decideWithoutRevision,
   fail,
+  hostOf,
   ideasOf,
   maybeCloseCollecting,
   maybeCloseFeedback,
@@ -144,6 +146,62 @@ export const myQuota = query({
   },
 });
 
+export const mine = query({
+  args: { paginationOpts: paginationOptsValidator },
+  handler: async (ctx, { paginationOpts }) => {
+    const userId = await getAuthUserId(ctx);
+    if (!userId) return { page: [], isDone: true, continueCursor: "" };
+    const res = await ctx.db
+      .query("rooms")
+      .withIndex("by_owner", (q) => q.eq("ownerId", userId))
+      .order("desc")
+      .paginate(paginationOpts);
+    const page = await Promise.all(
+      res.page.map(async (room) => ({
+        code: room.code,
+        title: room.title,
+        phase: room.phase,
+        createdAt: room._creationTime,
+        deadline: room.phase === "collecting" ? room.collectDeadline : (room.phaseDeadline ?? null),
+        decided: room.decidedIdeaId ? ((await ctx.db.get(room.decidedIdeaId))?.title ?? null) : null,
+        waitingForHost: room.phase === "tie" || aiStopped(room),
+      })),
+    );
+    return { ...res, page };
+  },
+});
+
+const MAX_HOST_KEYS = 10;
+
+export const openAsHost = mutation({
+  args: { code: v.string(), token: v.optional(v.string()) },
+  handler: async (ctx, { code, token }) => {
+    const userId = await getAuthUserId(ctx);
+    const room = await ctx.db
+      .query("rooms")
+      .withIndex("by_code", (q) => q.eq("code", code))
+      .unique();
+    // 他人の会議があるかどうかを、文言の違いで知らせない
+    if (!userId || !room || room.ownerId !== userId) fail("あなたが作った会議の中に見つかりません");
+    const host = await hostOf(ctx, room._id);
+    if (!host) fail("あなたが作った会議の中に見つかりません");
+
+    const keys = await ctx.db
+      .query("hostKeys")
+      .withIndex("by_room_token", (q) => q.eq("roomId", room._id))
+      .collect();
+    if (token) {
+      const hash = await sha256(token);
+      if (host.tokenHash === hash || keys.some((k) => k.tokenHash === hash)) return { code, memberId: host._id, token };
+    }
+    const oldest = keys.sort((a, b) => a._creationTime - b._creationTime);
+    for (const key of oldest.slice(0, Math.max(0, keys.length - MAX_HOST_KEYS + 1))) await ctx.db.delete(key._id);
+    const fresh = randomToken();
+    await ctx.db.insert("hostKeys", { roomId: room._id, tokenHash: await sha256(fresh) });
+    return { code, memberId: host._id, token: fresh };
+  },
+});
+
 export const joinInfo = query({
   args: { code: v.string() },
   handler: async (ctx, { code }) => {
@@ -152,7 +210,14 @@ export const joinInfo = query({
       .withIndex("by_code", (q) => q.eq("code", code.toUpperCase()))
       .unique();
     if (!room) return null;
-    return { title: room.title, theme: room.theme, design: room.design ?? "simple", open: room.phase === "collecting" };
+    const userId = await getAuthUserId(ctx);
+    return {
+      title: room.title,
+      theme: room.theme,
+      design: room.design ?? "simple",
+      open: room.phase === "collecting",
+      owned: !!userId && room.ownerId === userId,
+    };
   },
 });
 
@@ -266,6 +331,7 @@ export const sendFeedback = mutation({
 });
 
 const stalled = (room: Doc<"rooms">) => room.aiAttempts >= AUTO_AI_ATTEMPTS;
+const aiStopped = (room: Doc<"rooms">) => (room.phase === "judging" || room.phase === "revising") && stalled(room);
 
 export const host = mutation({
   args: {
@@ -437,7 +503,7 @@ export const view = query({
             ? ("unavailable" as const)
             : ("error" as const)
           : null,
-        aiNeedsRetry: (room.phase === "judging" || room.phase === "revising") && room.aiAttempts >= AUTO_AI_ATTEMPTS,
+        aiNeedsRetry: aiStopped(room),
       },
       me: {
         id: me._id as string,

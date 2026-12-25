@@ -63,6 +63,11 @@ export async function deleteRoom(ctx: MutationCtx, room: Doc<"rooms">) {
       .collect();
     for (const row of rows) await ctx.db.delete(row._id);
   }
+  const keys = await ctx.db
+    .query("hostKeys")
+    .withIndex("by_room_token", (q) => q.eq("roomId", room._id))
+    .collect();
+  for (const key of keys) await ctx.db.delete(key._id);
   for (const idea of await ideasOf(ctx, room._id)) await ctx.db.delete(idea._id);
   for (const member of await membersOf(ctx, room._id)) await ctx.db.delete(member._id);
   await ctx.db.delete(room._id);
@@ -106,13 +111,25 @@ export async function roomByCode(ctx: QueryCtx, code: string): Promise<Doc<"room
   return room;
 }
 
+export const hostOf = async (ctx: QueryCtx, roomId: Id<"rooms">) =>
+  (await membersOf(ctx, roomId)).find((m) => m.isHost) ?? null;
+
+async function hostByKey(ctx: QueryCtx, roomId: Id<"rooms">, tokenHash: string) {
+  const key = await ctx.db
+    .query("hostKeys")
+    .withIndex("by_room_token", (q) => q.eq("roomId", roomId).eq("tokenHash", tokenHash))
+    .unique();
+  return key ? await hostOf(ctx, roomId) : null;
+}
+
 export async function auth(ctx: QueryCtx, code: string, token: string) {
   const room = await roomByCode(ctx, code);
   const tokenHash = await sha256(token);
-  const me = await ctx.db
-    .query("members")
-    .withIndex("by_room_token", (q) => q.eq("roomId", room._id).eq("tokenHash", tokenHash))
-    .unique();
+  const me =
+    (await ctx.db
+      .query("members")
+      .withIndex("by_room_token", (q) => q.eq("roomId", room._id).eq("tokenHash", tokenHash))
+      .unique()) ?? (await hostByKey(ctx, room._id, tokenHash));
   if (!me) fail("参加情報が見つかりません。招待リンクから参加し直してください");
   return { room, me };
 }

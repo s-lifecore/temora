@@ -2,10 +2,12 @@
 
 import Link from "next/link";
 import { SiteFooter } from "../../site-footer";
+import { SiteHeader } from "../../site-header";
 
 export default function RoomError() {
   return (
     <div data-design="simple" className="min-h-screen">
+      <SiteHeader room />
       <main className="mx-auto max-w-md px-4 py-16">
         <section className="card space-y-3 text-center">
           <h1 className="text-xl font-bold">会議を表示できません</h1>

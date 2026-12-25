@@ -107,6 +107,12 @@ export default defineSchema({
     .index("by_room", ["roomId"])
     .index("by_room_token", ["roomId", "tokenHash"]),
 
+  // ホストが別の端末から開いたときの鍵。最初の端末の鍵は members.tokenHash にある
+  hostKeys: defineTable({
+    roomId: v.id("rooms"),
+    tokenHash: v.string(),
+  }).index("by_room_token", ["roomId", "tokenHash"]),
+
   ideas: defineTable({
     roomId: v.id("rooms"),
     memberId: v.optional(v.id("members")),

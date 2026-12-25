@@ -3,6 +3,7 @@ import Link from "next/link";
 import { OPEN_GRAPH } from "@/lib/site";
 import { supportUrl } from "@/lib/support";
 import { SiteFooter } from "../site-footer";
+import { SiteHeader } from "../site-header";
 import { ThemeDecor, ThemeDecorPeek } from "../theme-decor";
 
 const TITLE = "Temora を応援する";
@@ -36,14 +37,12 @@ export default function SupportPage() {
   const url = supportUrl();
   return (
     <div data-design="simple" className="min-h-screen">
+      <SiteHeader />
       <ThemeDecor design="simple" />
       <main className="mx-auto max-w-xl px-4 py-10 md:max-w-2xl lg:max-w-5xl lg:px-6 lg:py-14">
         <div className="space-y-6 lg:grid lg:grid-cols-[17rem_minmax(0,1fr)] lg:items-start lg:gap-14 lg:space-y-0">
           <header className="lg:sticky lg:top-10">
             <ThemeDecorPeek design="simple" className="-mb-6 lg:hidden" />
-            <Link href="/" className="text-sm font-semibold text-accent">
-              Temora
-            </Link>
             <h1 className="mt-1 text-2xl leading-snug font-bold lg:text-[1.65rem] lg:leading-snug">
               Temora を応援する
             </h1>

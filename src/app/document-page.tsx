@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { Children, isValidElement } from "react";
 import { SiteFooter } from "./site-footer";
+import { SiteHeader } from "./site-header";
 import { ThemeDecor } from "./theme-decor";
 
 export function DocumentPage({
@@ -20,6 +21,7 @@ export function DocumentPage({
 }) {
   return (
     <div data-design="simple" className="min-h-screen">
+      <SiteHeader wide={wide} />
       {!wide && <ThemeDecor design="simple" />}
       <main
         className={`mx-auto max-w-xl px-4 py-10 lg:px-6 ${wide ? "md:max-w-4xl lg:max-w-6xl" : "md:max-w-2xl lg:max-w-5xl lg:py-14"}`}
@@ -28,10 +30,7 @@ export function DocumentPage({
           <header
             className={`mb-6 ${wide ? "" : "lg:sticky lg:top-10 lg:max-h-[calc(100vh-5rem)] lg:overflow-y-auto"}`}
           >
-            <Link href="/" className="text-sm font-semibold text-accent">
-              Temora
-            </Link>
-            <h1 className={`mt-1 text-2xl leading-snug font-bold ${wide ? "" : "lg:text-[1.65rem] lg:leading-snug"}`}>
+            <h1 className={`text-2xl leading-snug font-bold ${wide ? "" : "lg:text-[1.65rem] lg:leading-snug"}`}>
               {title}
             </h1>
             {lead && <p className="mt-3 text-sm leading-relaxed text-muted">{lead}</p>}

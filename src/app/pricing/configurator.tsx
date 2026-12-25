@@ -11,6 +11,7 @@ import {
   totalPrice,
   type Selection,
 } from "@/lib/pricing";
+import { SiteHeader } from "../site-header";
 import { ThemeDecor, ThemeDecorPeek } from "../theme-decor";
 
 const yen = (n: number) => `¥${n.toLocaleString("ja-JP")}`;
@@ -23,6 +24,7 @@ export function Configurator() {
 
   return (
     <div data-design="simple" className="min-h-screen">
+      <SiteHeader />
       <ThemeDecor design="simple" />
       <main className="mx-auto max-w-5xl px-4 py-10">
         <ThemeDecorPeek design="simple" className="-mb-6" />
@@ -30,7 +32,6 @@ export function Configurator() {
           料金の試作ページです。開発中の環境でだけ表示され、購入はできません。金額はすべて仮です。
         </p>
         <header className="mb-6">
-          <p className="text-sm font-semibold text-accent">Temora</p>
           <h1 className="mt-1 text-2xl font-bold">料金</h1>
           <p className="mt-2 text-sm text-muted">標準のままなら、ずっと無料で使えます。</p>
         </header>

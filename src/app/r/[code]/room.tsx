@@ -20,6 +20,7 @@ import { Header } from "./header";
 import { Decided, Feedback, Tie, Working } from "./phases";
 import { Voting } from "./voting";
 import { SiteFooter } from "../../site-footer";
+import { SiteHeader } from "../../site-header";
 import { DeleteRoom } from "./delete-room";
 import { ThemeDecor, ThemeDecorPeek } from "../../theme-decor";
 
@@ -82,6 +83,7 @@ function Joined({ code, session }: { code: string; session: Session }) {
   const p = view.room.phase;
   return (
     <div data-design={view.room.design} className="min-h-screen">
+      <SiteHeader wide room />
       <ThemeDecor design={view.room.design} />
       <main className="mx-auto max-w-3xl px-4 py-8 lg:max-w-6xl lg:px-6 lg:py-10">
         <div className="space-y-5 lg:grid lg:grid-cols-[19rem_minmax(0,1fr)] lg:items-start lg:gap-6 lg:space-y-0">
@@ -108,17 +110,18 @@ function Joined({ code, session }: { code: string; session: Session }) {
 function Join({ code, onJoined }: { code: string; onJoined: (s: Session) => void }) {
   const info = useQuery(api.rooms.joinInfo, { code });
   const join = useMutation(api.rooms.join);
+  const openAsHost = useMutation(api.rooms.openAsHost);
   const [name, setName] = useState("");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
 
   return (
     <div data-design={info?.design ?? "simple"} className="min-h-screen">
+      <SiteHeader wide room />
       <ThemeDecor design={info?.design ?? "simple"} />
       <main className="mx-auto max-w-md px-4 py-12 lg:max-w-4xl lg:py-20">
         <ThemeDecorPeek design={info?.design ?? "simple"} />
         <div className="card space-y-4 lg:p-8">
-          <p className="text-sm font-semibold text-accent">Temora</p>
           {info === undefined && <p className="text-sm text-muted">読み込み中…</p>}
           {info === null && <p className="text-sm text-x">会議が見つかりません。コードを確認してください。</p>}
           {info && (
@@ -127,7 +130,27 @@ function Join({ code, onJoined }: { code: string; onJoined: (s: Session) => void
                 <h1 className="text-xl font-bold lg:text-2xl">{info.title}</h1>
                 {info.theme && <p className="mt-1 text-sm whitespace-pre-wrap text-muted">{info.theme}</p>}
               </div>
-              {info.open ? (
+              {info.owned ? (
+                <div className="space-y-3">
+                  <p className="text-sm">あなたが作った会議です。この端末でもホストとして開けます。</p>
+                  <button
+                    className="btn w-full"
+                    disabled={busy}
+                    onClick={async () => {
+                      setBusy(true);
+                      setError("");
+                      try {
+                        onJoined(await openAsHost({ code }));
+                      } catch (err) {
+                        setError(errorText(err));
+                        setBusy(false);
+                      }
+                    }}
+                  >
+                    ホストとして開く
+                  </button>
+                </div>
+              ) : info.open ? (
                 <form
                   className="space-y-3"
                   onSubmit={async (e) => {

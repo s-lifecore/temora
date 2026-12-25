@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { SiteFooter } from "./site-footer";
+import { SiteHeader } from "./site-header";
 import { ThemeDecor, ThemeDecorPeek } from "./theme-decor";
 
 export const metadata: Metadata = {
@@ -11,11 +12,11 @@ export const metadata: Metadata = {
 export default function NotFound() {
   return (
     <div data-design="simple" className="min-h-screen">
+      <SiteHeader />
       <ThemeDecor design="simple" />
       <main className="mx-auto max-w-md px-4 py-16">
         <ThemeDecorPeek design="simple" />
         <section className="card space-y-3 text-center">
-          <p className="text-sm font-semibold text-accent">Temora</p>
           <h1 className="text-xl font-bold">ページが見つかりません</h1>
           <p className="text-sm leading-relaxed text-muted">
             URL

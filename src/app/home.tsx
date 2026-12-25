@@ -2,7 +2,6 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useAuthActions } from "@convex-dev/auth/react";
 import { useConvexAuth, useMutation, useQuery } from "convex/react";
 import { useState } from "react";
 import { api } from "../../convex/_generated/api";
@@ -12,6 +11,7 @@ import { DEFAULT_DESIGN, DESIGNS, type Design } from "@/lib/designs";
 import { formatDateTime, nextHour, toLocalInput } from "@/lib/time";
 import { GoogleButton } from "./google-button";
 import { SiteFooter } from "./site-footer";
+import { SiteHeader } from "./site-header";
 import { SupportCard } from "./support-link";
 import { ThemeDecor, ThemeDecorPeek } from "./theme-decor";
 
@@ -23,15 +23,13 @@ export function Home({ children }: { children: React.ReactNode }) {
 
   return (
     <div data-design={design} className="min-h-screen">
+      <SiteHeader wide />
       <ThemeDecor design={design} />
       <main className="mx-auto max-w-xl px-4 py-10 md:max-w-2xl lg:max-w-6xl lg:px-6 lg:py-14">
         <div className="lg:grid lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:items-start lg:gap-12">
           <div className="lg:sticky lg:top-10">
             <header className="mb-8">
-              <p className="text-sm font-semibold text-accent">
-                Temora <span className="font-normal text-muted">テモラ</span>
-              </p>
-              <h1 className="mt-1 text-2xl leading-snug font-bold [word-break:auto-phrase] lg:mt-2 lg:text-4xl lg:leading-snug">
+              <h1 className="text-2xl leading-snug font-bold [word-break:auto-phrase] lg:text-4xl lg:leading-snug">
                 アイデアを持ち寄って、みんなでテーマを決める。
               </h1>
               <p className="mt-3 text-sm leading-relaxed text-muted lg:mt-5 lg:text-base lg:leading-relaxed">
@@ -233,9 +231,11 @@ function CreateForm({ design, onDesign }: { design: Design; onDesign: (d: Design
   }
 
   return (
-    <form className="card space-y-5" onSubmit={create}>
-      <h2 className="font-bold">ホストとして会議を作る</h2>
-      <Account />
+    <form id="create" className="card scroll-mt-4 space-y-5" onSubmit={create}>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h2 className="font-bold">ホストとして会議を作る</h2>
+        <Quota />
+      </div>
       <div className="grid gap-5 lg:grid-cols-2">
         <div>
           <label className="label" htmlFor="f3">
@@ -389,7 +389,7 @@ function CreateForm({ design, onDesign }: { design: Design; onDesign: (d: Design
 
 function SignInCard({ loading }: { loading: boolean }) {
   return (
-    <section className="card space-y-3">
+    <section id="create" className="card scroll-mt-4 space-y-3">
       <h2 className="font-bold">ホストとして会議を作る</h2>
       <p className="text-sm leading-relaxed text-muted">
         会議を作るにはログインが必要です。招待された人は、ログインしなくても参加できます。
@@ -410,43 +410,12 @@ function SignInCard({ loading }: { loading: boolean }) {
   );
 }
 
-function Account() {
-  const me = useQuery(api.users.me);
+function Quota() {
   const quota = useQuery(api.rooms.myQuota, { today: useJstDay() });
-  const { signOut } = useAuthActions();
-  const deleteAccount = useMutation(api.users.deleteAccount);
-  const [error, setError] = useState("");
-
-  async function remove() {
-    if (!window.confirm("アカウントと、あなたが作った会議をすべて削除します。元に戻せません。削除しますか？")) return;
-    setError("");
-    try {
-      await deleteAccount();
-    } catch (e) {
-      setError(errorText(e));
-      return;
-    }
-    await signOut().catch(() => {});
-  }
+  if (!quota) return null;
   return (
-    <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-bg px-3 py-2 text-xs">
-      <span>
-        {me?.name ?? "ログイン中"}
-        {quota && (
-          <span className="ml-2 text-muted">
-            今日作れる会議 あと{Math.max(0, quota.limit - quota.used)}/{quota.limit}
-          </span>
-        )}
-      </span>
-      <span className="flex gap-3">
-        <button type="button" className="text-muted underline" onClick={() => signOut()}>
-          ログアウト
-        </button>
-        <button type="button" className="text-muted underline" onClick={remove}>
-          アカウントを削除
-        </button>
-      </span>
-      {error && <p className="w-full text-x">{error}</p>}
-    </div>
+    <p className="text-xs text-muted">
+      今日作れる会議 あと{Math.max(0, quota.limit - quota.used)}/{quota.limit}
+    </p>
   );
 }

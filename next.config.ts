@@ -10,6 +10,7 @@ const nextConfig: NextConfig = {
       source: "/:path*",
       headers: securityHeaders(process.env.NEXT_PUBLIC_CONVEX_URL, process.env.NODE_ENV === "development"),
     },
+    { source: "/me", headers: [{ key: "X-Robots-Tag", value: "noindex, nofollow" }] },
     { source: "/admin", headers: [{ key: "X-Robots-Tag", value: "noindex, nofollow" }] },
     // 会議コードは招待の鍵なので、外部サイトに URL を渡さない
     {
