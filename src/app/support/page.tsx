@@ -1,14 +1,19 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { OPEN_GRAPH } from "@/lib/site";
 import { supportUrl } from "@/lib/support";
 import { ThemeDecor, ThemeDecorPeek } from "../theme-decor";
 
+const TITLE = "Temora を応援する";
+const DESCRIPTION =
+  "Temora を無料で使い続けてもらうための応援について。なぜ応援が必要か、応援を何に使うかを説明しています。";
+
 export const metadata: Metadata = {
   title: "応援する",
-  description:
-    "Temora を無料で使い続けてもらうための応援について。なぜ応援が必要か、応援を何に使うかを説明しています。",
+  description: DESCRIPTION,
   alternates: { canonical: "/support" },
-  openGraph: { url: "/support", title: "Temora を応援する" },
+  openGraph: { ...OPEN_GRAPH, url: "/support", title: TITLE, description: DESCRIPTION },
+  twitter: { card: "summary_large_image", title: TITLE, description: DESCRIPTION },
 };
 
 const USES = [

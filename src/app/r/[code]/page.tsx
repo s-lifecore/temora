@@ -1,11 +1,19 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
+import { OPEN_GRAPH } from "@/lib/site";
 import { Room } from "./room";
 
-// 会議の画面には利用者の案が載るので、検索エンジンに載せない
+const INVITE_TITLE = "Temora の会議に招待されています";
+const INVITE_DESCRIPTION = "案と「譲れない条件」を出して、みんなでテーマを決めます。ログインなしで参加できます。";
+
+// 会議の画面には利用者の案が載るので、検索エンジンに載せない。
+// 招待リンクの共有カードにも、会議の題名や案は出さない（リンクを貼った先の全員に見えるため）
 export const metadata: Metadata = {
   title: "会議",
+  description: INVITE_DESCRIPTION,
   robots: { index: false, follow: false },
+  openGraph: { ...OPEN_GRAPH, title: INVITE_TITLE, description: INVITE_DESCRIPTION },
+  twitter: { card: "summary_large_image", title: INVITE_TITLE, description: INVITE_DESCRIPTION },
 };
 
 export default function Page({ params }: PageProps<"/r/[code]">) {

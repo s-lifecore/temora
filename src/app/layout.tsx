@@ -2,7 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { Zen_Maru_Gothic, Zen_Old_Mincho } from "next/font/google";
 import { ConvexClientProvider } from "./convex-provider";
 import "./globals.css";
-import { SITE_DESCRIPTION, SITE_NAME, SITE_TITLE, siteUrl } from "@/lib/site";
+import { OPEN_GRAPH, SITE_DESCRIPTION, SITE_NAME, SITE_TITLE, siteUrl } from "@/lib/site";
 
 const maru = Zen_Maru_Gothic({ weight: ["400", "700"], subsets: ["latin"], variable: "--font-maru", display: "swap" });
 const mincho = Zen_Old_Mincho({
@@ -18,12 +18,8 @@ export const metadata: Metadata = {
   description: SITE_DESCRIPTION,
   applicationName: SITE_NAME,
   keywords: ["テーマ決め", "アイデア", "合意形成", "ハッカソン", "勉強会", "サークル", "投票", "AI"],
-  alternates: { canonical: "/" },
   openGraph: {
-    type: "website",
-    siteName: SITE_NAME,
-    locale: "ja_JP",
-    url: "/",
+    ...OPEN_GRAPH,
     title: SITE_TITLE,
     description: SITE_DESCRIPTION,
   },
