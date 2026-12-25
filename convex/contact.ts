@@ -1,7 +1,7 @@
 import { HOUR, MINUTE, RateLimiter } from "@convex-dev/rate-limiter";
 import { v } from "convex/values";
 import { components, internal } from "./_generated/api";
-import { internalAction, mutation } from "./_generated/server";
+import { env, internalAction, mutation } from "./_generated/server";
 import { ADMIN_URL, postToDiscord } from "./discord";
 import { fail, sha256, text } from "./model";
 import { inquiryKind } from "./schema";
@@ -39,6 +39,9 @@ export const send = mutation({
 export const notify = internalAction({
   args: { kind: inquiryKind },
   handler: async (_ctx, { kind }) => {
-    await postToDiscord(`Temora にお問い合わせが届きました（${INQUIRY_KINDS[kind]}）\n${ADMIN_URL}`);
+    await postToDiscord(
+      env.CONTACT_DISCORD_WEBHOOK_URL,
+      `Temora にお問い合わせが届きました（${INQUIRY_KINDS[kind]}）\n${ADMIN_URL}`,
+    );
   },
 });

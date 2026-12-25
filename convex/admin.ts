@@ -57,6 +57,8 @@ export const requestCode = mutation({
   handler: async (ctx) => {
     const c = await candidate(ctx);
     if (!c) fail("権限がありません");
+    // 通知用の Webhook では代用しない。通知のチャンネルを見られる人に、コードまで見えてしまうため
+    if (!env.ADMIN_CODE_DISCORD_WEBHOOK_URL) fail("確認コードの送り先が設定されていません");
     if (!(await limiter.limit(ctx, "adminCode", { key: c.userId })).ok)
       fail("コードの発行が続いています。1時間ほどおいてから試してください");
     const code = String(crypto.getRandomValues(new Uint32Array(1))[0] % 1_000_000).padStart(6, "0");
@@ -75,6 +77,7 @@ export const sendCode = internalAction({
   args: { code: v.string() },
   handler: async (_ctx, { code }) => {
     await postToDiscord(
+      env.ADMIN_CODE_DISCORD_WEBHOOK_URL,
       `Temora 管理画面の確認コード：${code}（10分間有効）\nログインした覚えがなければ、Google アカウントを確認してください`,
     );
   },

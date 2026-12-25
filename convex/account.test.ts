@@ -183,11 +183,12 @@ describe("管理画面", () => {
   beforeEach(() => {
     sent.length = 0;
     vi.stubEnv("ADMIN_EMAILS", "owner@example.com");
-    vi.stubEnv("CONTACT_DISCORD_WEBHOOK_URL", "https://discord.example/hook");
+    vi.stubEnv("CONTACT_DISCORD_WEBHOOK_URL", "https://discord.example/contact");
+    vi.stubEnv("ADMIN_CODE_DISCORD_WEBHOOK_URL", "https://discord.example/code");
     vi.stubGlobal(
       "fetch",
-      vi.fn<typeof fetch>(async (_u, init) => {
-        sent.push(String(init?.body));
+      vi.fn<typeof fetch>(async (url, init) => {
+        sent.push(`${url} ${init?.body}`);
         return new Response(null, { status: 204 });
       }),
     );
@@ -216,6 +217,17 @@ describe("管理画面", () => {
       await expect(as.mutation(api.admin.requestCode, {})).rejects.toThrow("権限");
       await expect(as.query(api.admin.inquiries, { done: false })).rejects.toThrow("権限");
     }
+  });
+
+  it("確認コードは専用の送り先だけに送り、未設定なら通知用で代用せず断る", async () => {
+    const t = setup();
+    const { as } = await login(t, "a", "owner@example.com");
+    await code(t, as);
+    expect(sent).toHaveLength(1);
+    expect(sent[0]).toMatch(/^https:\/\/discord\.example\/code /);
+    vi.stubEnv("ADMIN_CODE_DISCORD_WEBHOOK_URL", "");
+    await expect(as.mutation(api.admin.requestCode, {})).rejects.toThrow("送り先が設定されていません");
+    expect(sent).toHaveLength(1);
   });
 
   it("許可リストが空なら、誰も入れない", async () => {

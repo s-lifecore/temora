@@ -1,11 +1,8 @@
-import { env } from "./_generated/server";
-
 export const ADMIN_URL = "https://temora.lifecore.jp/admin";
 
-export async function postToDiscord(content: string) {
-  const url = env.CONTACT_DISCORD_WEBHOOK_URL;
+export async function postToDiscord(url: string | undefined, content: string) {
   if (!url) {
-    console.warn("CONTACT_DISCORD_WEBHOOK_URL が未設定のため、Discord に送っていません");
+    console.warn("Webhook の URL が未設定のため、Discord に送っていません");
     return;
   }
   const res = await fetch(url, {
