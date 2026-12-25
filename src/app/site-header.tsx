@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useConvexAuth } from "convex/react";
+import { billingVisible } from "@/lib/billing";
 
 export function SiteHeader({ wide, room }: { wide?: boolean; room?: boolean }) {
   const { isAuthenticated, isLoading } = useConvexAuth();
@@ -15,6 +16,11 @@ export function SiteHeader({ wide, room }: { wide?: boolean; room?: boolean }) {
           Temora <span className="text-xs font-normal text-muted">テモラ</span>
         </Link>
         <nav aria-label="メニュー" className="flex items-center gap-1 font-semibold">
+          {!room && billingVisible() && (
+            <Link href="/pricing" className={link}>
+              料金
+            </Link>
+          )}
           {!room && (
             <Link href="/#create" className={link}>
               会議を作る

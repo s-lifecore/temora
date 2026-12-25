@@ -1,3 +1,6 @@
+// 金額が仮で、決済も未実装の間は true。決済を作り、金額を決めてから false にする
+export const PRICING_DRAFT = true;
+
 export type PricingChoice = { id: string; label: string; detail: string; price: number };
 export type PricingOption = { id: string; label: string; choices: PricingChoice[] };
 export type Selection = Record<string, string>;

@@ -6,12 +6,15 @@ import {
   ORG_PLANS,
   PERSONAL_MEMBER_LIMIT,
   PRESETS,
+  PRICING_DRAFT,
   PRICING_OPTIONS,
   choiceOf,
   totalPrice,
   type Selection,
 } from "@/lib/pricing";
+import { SiteFooter } from "../site-footer";
 import { SiteHeader } from "../site-header";
+import { SupportCard } from "../support-link";
 import { ThemeDecor, ThemeDecorPeek } from "../theme-decor";
 
 const yen = (n: number) => `¥${n.toLocaleString("ja-JP")}`;
@@ -28,9 +31,11 @@ export function Configurator() {
       <ThemeDecor design="simple" />
       <main className="mx-auto max-w-5xl px-4 py-10">
         <ThemeDecorPeek design="simple" className="-mb-6" />
-        <p className="mb-6 rounded-xl border border-d/40 bg-d/10 px-4 py-2 text-sm">
-          料金の試作ページです。開発中の環境でだけ表示され、購入はできません。金額はすべて仮です。
-        </p>
+        {PRICING_DRAFT && (
+          <p className="mb-6 rounded-xl border border-d/40 bg-d/10 px-4 py-2 text-sm">
+            料金の試作ページです。開発中の環境でだけ表示され、購入はできません。金額はすべて仮です。
+          </p>
+        )}
         <header className="mb-6">
           <h1 className="mt-1 text-2xl font-bold">料金</h1>
           <p className="mt-2 text-sm text-muted">標準のままなら、ずっと無料で使えます。</p>
@@ -62,16 +67,10 @@ export function Configurator() {
 
         {tab === "personal" ? <Personal /> : <Org />}
 
-        <section className="card mt-10 flex flex-wrap items-center justify-between gap-3">
-          <p className="text-sm text-muted">
-            Temora は無料で使えます。気に入ったら、開発と運営を応援してもらえるとうれしいです。
-          </p>
-          <span className="btn-ghost pointer-events-none shrink-0 opacity-60">応援する（見本）</span>
-        </section>
-        <p className="hint mt-2">
-          応援ボタンの見本です。実際のボタンは、環境変数 NEXT_PUBLIC_SUPPORT_URL
-          を設定するとトップページと決定の画面に表示されます。
-        </p>
+        <div className="mt-10">
+          <SupportCard />
+        </div>
+        <SiteFooter />
       </main>
     </div>
   );
@@ -178,10 +177,10 @@ function Personal() {
             <span className="font-semibold">合計（税込）</span>
             <span className="text-2xl font-bold">{total === 0 ? "無料" : yen(total)}</span>
           </div>
-          <button type="button" className="btn w-full" disabled>
+          <button type="button" className="btn w-full" disabled={PRICING_DRAFT}>
             {total === 0 ? "この構成で会議を作る" : `${yen(total)} で会議を作る`}
           </button>
-          <p className="hint">試作のため、ボタンは押せません。</p>
+          {PRICING_DRAFT && <p className="hint">試作のため、ボタンは押せません。</p>}
           <button
             type="button"
             className="w-full text-sm text-muted underline"
@@ -226,14 +225,19 @@ function Org() {
                 </li>
               ))}
             </ul>
-            <button type="button" className={plan.purchase === "checkout" ? "btn w-full" : "btn-ghost w-full"} disabled>
+            <button
+              type="button"
+              className={plan.purchase === "checkout" ? "btn w-full" : "btn-ghost w-full"}
+              disabled={PRICING_DRAFT}
+            >
               {plan.purchase === "checkout" ? "カードで購入する" : "相談する"}
             </button>
           </section>
         ))}
       </div>
       <p className="hint mt-3">
-        「イベント」と「年額」はその場でカード払い、「大規模・特別対応」は内容を相談して決めます。試作のため、ボタンは押せません。
+        「イベント」と「年額」はその場でカード払い、「大規模・特別対応」は内容を相談して決めます。
+        {PRICING_DRAFT && "試作のため、ボタンは押せません。"}
       </p>
     </>
   );

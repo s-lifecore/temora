@@ -1,12 +1,14 @@
 import Link from "next/link";
-import { OPERATOR } from "@/lib/site";
+import { billingVisible } from "@/lib/billing";
+import { OPERATOR } from "@/lib/operator";
 
-const LINKS = [
+const LINKS: [string, string][] = [
   ["/", "トップ"],
   ["/terms", "利用規約"],
   ["/privacy", "プライバシーポリシー"],
+  ...(billingVisible() ? ([["/tokushoho", "特定商取引法に基づく表記"]] as [string, string][]) : []),
   ["/contact", "お問い合わせ"],
-] as const;
+];
 
 export function SiteFooter() {
   return (

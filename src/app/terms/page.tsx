@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { TERMS_PAID_FEATURES } from "@/lib/legal";
 import { OPERATOR, pageMetadata } from "@/lib/site";
 import { ContactLink, DocumentPage, List, Section } from "../document-page";
 
@@ -80,9 +81,7 @@ export default function TermsPage() {
         />
       </Section>
       <Section title="第10条（有料の機能）">
-        <p>
-          現在、本サービスに有料の機能はありません。始める場合は、料金、支払い方法、返金の条件などを事前に示し、申し込んだ人にだけ適用します。無断で料金が発生することはありません。
-        </p>
+        <p>{TERMS_PAID_FEATURES}</p>
       </Section>
       <Section title="第11条（個人情報の取り扱い）">
         <p>

@@ -86,6 +86,7 @@
 - dev の Google ログインの値が仮のまま。本番と同じ OAuth クライアントを使い、リダイレクト URI に `https://rapid-falcon-985.convex.site/oauth/google/callback` を追加して、dev にも ID とシークレットを入れる
 - 料金プランは検討中（[pricing-ideas.md](pricing-ideas.md)）。個人プランと法人・団体プランに分ける案を試作（`/pricing`）に反映済み。課金そのものは未実装
 - 試してもらう計画（[trial-plan.md](trial-plan.md)）は未着手
+- 課金を始めるときは、決済を実装 → `src/lib/pricing.ts` の `PRICING_DRAFT` を false → `src/lib/legal.ts` の【未定】と規約の第10条を直す → Vercel に `NEXT_PUBLIC_BILLING_ENABLED=1` を入れて再デプロイ、の順。残りがあるとビルドが止まり、いまの本番がそのまま残る
 - 応援（寄付）の受け先サービスが未定。決まったら `NEXT_PUBLIC_SUPPORT_URL` を Vercel に設定して再デプロイする
 - 税金まわりの「要確認」の項目（[tax-notes.md](tax-notes.md)）
 
