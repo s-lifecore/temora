@@ -1,6 +1,8 @@
 "use client";
 
 import { useState } from "react";
+import type { HelpKey } from "./help";
+import { Info } from "./info";
 
 export type Series = { label: string; color: string; values: number[] };
 
@@ -17,7 +19,7 @@ export function niceMax(max: number): number {
 const compact = new Intl.NumberFormat("ja-JP", { notation: "compact" });
 const short = (day: string) => `${Number(day.slice(5, 7))}/${Number(day.slice(8, 10))}`;
 
-export function LineChart({ title, days, series }: { title: string; days: string[]; series: Series[] }) {
+export function LineChart({ title, days, series }: { title: HelpKey; days: string[]; series: Series[] }) {
   const [active, setActive] = useState<number | null>(null);
   const last = days.length - 1;
   const top = niceMax(Math.max(...series.flatMap((s) => s.values)));
@@ -35,7 +37,10 @@ export function LineChart({ title, days, series }: { title: string; days: string
   return (
     <figure className="card space-y-2">
       <figcaption className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
-        <span className="text-sm font-semibold">{title}</span>
+        <span className="text-sm font-semibold">
+          {title}
+          <Info of={title} />
+        </span>
         {series.length > 1 && (
           <span className="flex gap-3 text-xs text-muted">
             {series.map((s) => (

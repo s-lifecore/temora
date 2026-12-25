@@ -6,6 +6,8 @@ import { useState } from "react";
 import { api } from "../../../convex/_generated/api";
 import { YEN_PER_DOLLAR, nanoToYen } from "@/lib/ai-cost";
 import { useJstDay } from "@/lib/use-jst-day";
+import type { HelpKey } from "./help";
+import { Info } from "./info";
 import { LineChart } from "./line-chart";
 
 type Overview = FunctionReturnType<typeof api.admin.overview>;
@@ -195,7 +197,7 @@ function Tile({
   note,
   alert,
 }: {
-  label: string;
+  label: HelpKey;
   value: React.ReactNode;
   note?: string;
   alert?: boolean;
@@ -205,6 +207,7 @@ function Tile({
       <p className="text-xs leading-snug text-muted">
         {alert && <span className="font-bold text-x">！</span>}
         {label}
+        <Info of={label} />
       </p>
       <p className="mt-1 text-2xl font-bold">{value}</p>
       {note && <p className="text-xs text-muted">{note}</p>}
@@ -212,14 +215,20 @@ function Tile({
   );
 }
 
-function Breakdown({ title, rows }: { title: string; rows: [string, React.ReactNode][] }) {
+function Breakdown({ title, rows }: { title: HelpKey; rows: [HelpKey, React.ReactNode][] }) {
   return (
     <div className="rounded-xl border border-line bg-card p-3 text-sm">
-      <h3 className="mb-1 text-xs text-muted">{title}</h3>
+      <h3 className="mb-1 text-xs text-muted">
+        {title}
+        <Info of={title} />
+      </h3>
       <dl>
         {rows.map(([label, count]) => (
           <div key={label} className="flex justify-between gap-3 py-0.5">
-            <dt>{label}</dt>
+            <dt>
+              {label}
+              <Info of={label} />
+            </dt>
             <dd className="font-semibold tabular-nums">{count}</dd>
           </div>
         ))}
