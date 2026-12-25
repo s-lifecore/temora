@@ -44,7 +44,9 @@ export default function SupportPage() {
             <Link href="/" className="text-sm font-semibold text-accent">
               Temora
             </Link>
-            <h1 className="mt-1 text-2xl leading-snug font-bold lg:text-3xl lg:leading-snug">Temora を応援する</h1>
+            <h1 className="mt-1 text-2xl leading-snug font-bold lg:text-[1.65rem] lg:leading-snug">
+              Temora を応援する
+            </h1>
             <p className="mt-3 text-sm leading-relaxed text-muted">
               Temora
               は、アイデアを持ち寄ってみんなでテーマを決める場を、誰でも無料で使えるように個人で開発・運営しています。

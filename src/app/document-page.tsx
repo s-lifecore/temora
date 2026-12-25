@@ -31,7 +31,7 @@ export function DocumentPage({
             <Link href="/" className="text-sm font-semibold text-accent">
               Temora
             </Link>
-            <h1 className={`mt-1 text-2xl leading-snug font-bold ${wide ? "" : "lg:text-3xl lg:leading-snug"}`}>
+            <h1 className={`mt-1 text-2xl leading-snug font-bold ${wide ? "" : "lg:text-[1.65rem] lg:leading-snug"}`}>
               {title}
             </h1>
             {lead && <p className="mt-3 text-sm leading-relaxed text-muted">{lead}</p>}

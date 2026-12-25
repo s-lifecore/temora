@@ -17,6 +17,7 @@ const PROCESSORS = [
 export default function PrivacyPage() {
   return (
     <DocumentPage
+      toc
       title="プライバシーポリシー"
       lead={`${OPERATOR}（以下「運営者」）が、Temora（以下「本サービス」）で受け取る情報の取り扱いを説明します。`}
       updated="2026年12月25日"
