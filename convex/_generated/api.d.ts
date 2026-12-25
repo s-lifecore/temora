@@ -11,6 +11,7 @@
 import type * as ai from "../ai.js";
 import type * as aiEval from "../aiEval.js";
 import type * as auth from "../auth.js";
+import type * as contact from "../contact.js";
 import type * as engine from "../engine.js";
 import type * as model from "../model.js";
 import type * as rooms from "../rooms.js";
@@ -26,6 +27,7 @@ declare const fullApi: ApiFromModules<{
   ai: typeof ai;
   aiEval: typeof aiEval;
   auth: typeof auth;
+  contact: typeof contact;
   engine: typeof engine;
   model: typeof model;
   rooms: typeof rooms;
@@ -60,5 +62,6 @@ export declare const internal: FilterApi<
 
 export declare const components: {
   auth: import("@convex-dev/auth/_generated/component.js").ComponentApi<"auth">;
+  rateLimiter: import("@convex-dev/rate-limiter/_generated/component.js").ComponentApi<"rateLimiter">;
   authGoogle: import("@convex-dev/auth/components/google/_generated/component.js").ComponentApi<"authGoogle">;
 };

@@ -33,6 +33,12 @@ export function saveSession(code: string, s: Session) {
   window.dispatchEvent(new Event(EVENT));
 }
 
+export function clearSession(code: string) {
+  try {
+    localStorage.removeItem(key(code));
+  } catch {}
+}
+
 export function subscribeSession(cb: () => void): () => void {
   window.addEventListener(EVENT, cb);
   window.addEventListener("storage", cb);

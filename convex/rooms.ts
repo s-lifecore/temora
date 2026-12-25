@@ -11,6 +11,7 @@ import {
   axesOf,
   closeFeedback,
   closeVoting,
+  deleteRoom,
   decideWithoutRevision,
   fail,
   ideasOf,
@@ -109,7 +110,8 @@ export const create = mutation({
     const ownerId = await getAuthUserId(ctx);
     if (!ownerId) fail("会議を作るにはログインしてください");
     const owner = await ctx.db.get(ownerId);
-    const planId = owner?.plan ?? DEFAULT_PLAN;
+    if (!owner) fail("会議を作るにはログインしてください");
+    const planId = owner.plan ?? DEFAULT_PLAN;
     const plan = planOf(planId);
     if ((await roomsCreatedToday(ctx, ownerId)) >= plan.roomsPerDay)
       fail(`会議を作れるのは1日${plan.roomsPerDay}つまでです。時間をおいてから作ってください`);
@@ -278,6 +280,21 @@ export const host = mutation({
       if (room.phase !== "tie" || !ideaId || !room.tieIds.includes(ideaId)) fail("同数の案の中から選んでください");
       await ctx.db.patch(room._id, { phase: "decided", decidedIdeaId: ideaId, decidedBy: "manual" });
     }
+  },
+});
+
+export const remove = mutation({
+  args: session,
+  handler: async (ctx, { code, token }) => {
+    const { room, me } = await auth(ctx, code, token);
+    if (!me.isHost) fail("ホストだけができる操作です");
+    const owner = room.ownerId && (await ctx.db.get(room.ownerId));
+    if (owner) {
+      const since = Date.now() - 24 * HOUR;
+      const times = [...(owner.deletedRoomTimes ?? []), room._creationTime].filter((t) => t >= since);
+      await ctx.db.patch(owner._id, { deletedRoomTimes: times });
+    }
+    await deleteRoom(ctx, room);
   },
 });
 

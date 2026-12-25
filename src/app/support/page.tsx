@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { OPEN_GRAPH } from "@/lib/site";
 import { supportUrl } from "@/lib/support";
+import { SiteFooter } from "../site-footer";
 import { ThemeDecor, ThemeDecorPeek } from "../theme-decor";
 
 const TITLE = "Temora を応援する";
@@ -94,6 +95,7 @@ export default function SupportPage() {
             トップに戻る
           </Link>
         </p>
+        <SiteFooter />
       </main>
     </div>
   );

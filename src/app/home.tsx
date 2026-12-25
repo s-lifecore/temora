@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useAuthActions } from "@convex-dev/auth/react";
 import { useSignInWithGoogle } from "@convex-dev/auth/methods/google/react";
@@ -9,6 +10,7 @@ import { api } from "../../convex/_generated/api";
 import { errorText, saveSession } from "@/lib/client";
 import { DEFAULT_DESIGN, DESIGNS, type Design } from "@/lib/designs";
 import { formatDateTime, nextHour, toLocalInput } from "@/lib/time";
+import { SiteFooter } from "./site-footer";
 import { SupportCard } from "./support-link";
 import { ThemeDecor, ThemeDecorPeek } from "./theme-decor";
 
@@ -63,6 +65,7 @@ export function Home({ children }: { children: React.ReactNode }) {
         <div className="mt-6">
           <SupportCard />
         </div>
+        <SiteFooter />
       </main>
     </div>
   );
@@ -403,6 +406,17 @@ function SignInCard({ loading }: { loading: boolean }) {
       >
         {loading ? "確認中…" : busy ? "Google に移動しています…" : "Google でログイン"}
       </button>
+      <p className="hint leading-relaxed">
+        ログインすると、
+        <Link href="/terms" className="underline">
+          利用規約
+        </Link>
+        と
+        <Link href="/privacy" className="underline">
+          プライバシーポリシー
+        </Link>
+        に同意したものとします。
+      </p>
       {error && <p className="text-sm text-x">{error}</p>}
     </section>
   );
@@ -412,6 +426,20 @@ function Account() {
   const me = useQuery(api.users.me);
   const quota = useQuery(api.rooms.myQuota);
   const { signOut } = useAuthActions();
+  const deleteAccount = useMutation(api.users.deleteAccount);
+  const [error, setError] = useState("");
+
+  async function remove() {
+    if (!window.confirm("アカウントと、あなたが作った会議をすべて削除します。元に戻せません。削除しますか？")) return;
+    setError("");
+    try {
+      await deleteAccount();
+    } catch (e) {
+      setError(errorText(e));
+      return;
+    }
+    await signOut().catch(() => {});
+  }
   return (
     <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-bg px-3 py-2 text-xs">
       <span>
@@ -422,9 +450,15 @@ function Account() {
           </span>
         )}
       </span>
-      <button type="button" className="text-muted underline" onClick={() => signOut()}>
-        ログアウト
-      </button>
+      <span className="flex gap-3">
+        <button type="button" className="text-muted underline" onClick={() => signOut()}>
+          ログアウト
+        </button>
+        <button type="button" className="text-muted underline" onClick={remove}>
+          アカウントを削除
+        </button>
+      </span>
+      {error && <p className="w-full text-x">{error}</p>}
     </div>
   );
 }

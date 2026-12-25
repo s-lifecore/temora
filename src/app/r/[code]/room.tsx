@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useAction, useMutation, useQuery } from "convex/react";
 import type { FunctionReturnType } from "convex/server";
 import { useMemo, useState, useSyncExternalStore } from "react";
@@ -10,6 +11,8 @@ import { Collecting } from "./collecting";
 import { Header } from "./header";
 import { Decided, Feedback, Tie, Working } from "./phases";
 import { Voting } from "./voting";
+import { SiteFooter } from "../../site-footer";
+import { DeleteRoom } from "./delete-room";
 import { ThemeDecor, ThemeDecorPeek } from "../../theme-decor";
 
 export type RoomView = FunctionReturnType<typeof api.rooms.view>;
@@ -80,6 +83,8 @@ function Joined({ code, session }: { code: string; session: Session }) {
         {p === "feedback" && <Feedback view={view} act={act} />}
         {p === "tie" && <Tie view={view} act={act} />}
         {p === "decided" && <Decided view={view} />}
+        {view.me.isHost && <DeleteRoom code={code} token={session.token} />}
+        <SiteFooter />
       </main>
     </div>
   );
@@ -135,6 +140,17 @@ function Join({ code, onJoined }: { code: string; onJoined: (s: Session) => void
                   <button className="btn w-full" disabled={busy}>
                     参加する
                   </button>
+                  <p className="hint leading-relaxed">
+                    参加すると、
+                    <Link href="/terms" className="underline">
+                      利用規約
+                    </Link>
+                    と
+                    <Link href="/privacy" className="underline">
+                      プライバシーポリシー
+                    </Link>
+                    に同意したものとします。名前はニックネームでもかまいません。
+                  </p>
                 </form>
               ) : (
                 <p className="text-sm text-muted">案の受付が終わったため、新しく参加できません。</p>
@@ -143,6 +159,7 @@ function Join({ code, onJoined }: { code: string; onJoined: (s: Session) => void
           )}
           {error && <p className="text-sm text-x">{error}</p>}
         </div>
+        <SiteFooter />
       </main>
     </div>
   );

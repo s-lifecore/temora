@@ -48,7 +48,21 @@ export async function roomsCreatedToday(ctx: QueryCtx, ownerId: Id<"users">): Pr
     .withIndex("by_owner", (q) => q.eq("ownerId", ownerId))
     .order("desc")
     .take(50);
-  return rooms.filter((r) => r._creationTime >= since).length;
+  const deleted = (await ctx.db.get(ownerId))?.deletedRoomTimes ?? [];
+  return rooms.filter((r) => r._creationTime >= since).length + deleted.filter((t) => t >= since).length;
+}
+
+export async function deleteRoom(ctx: MutationCtx, room: Doc<"rooms">) {
+  for (const table of ["marks", "votes", "feedback"] as const) {
+    const rows = await ctx.db
+      .query(table)
+      .withIndex("by_room_round", (q) => q.eq("roomId", room._id))
+      .collect();
+    for (const row of rows) await ctx.db.delete(row._id);
+  }
+  for (const idea of await ideasOf(ctx, room._id)) await ctx.db.delete(idea._id);
+  for (const member of await membersOf(ctx, room._id)) await ctx.db.delete(member._id);
+  await ctx.db.delete(room._id);
 }
 
 export function fail(message: string): never {

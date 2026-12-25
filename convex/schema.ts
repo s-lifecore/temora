@@ -17,12 +17,29 @@ export const plan = v.literal("free");
 
 export const design = v.union(v.literal("simple"), v.literal("fun"), v.literal("calm"), v.literal("cool"));
 
+export const inquiryKind = v.union(
+  v.literal("question"),
+  v.literal("bug"),
+  v.literal("request"),
+  v.literal("privacy"),
+  v.literal("business"),
+);
+
 export default defineSchema({
   users: defineTable({
     plan: v.optional(plan),
     name: v.optional(v.string()),
     email: v.optional(v.string()),
     image: v.optional(v.string()),
+    // 会議を消しても1日の作成数の枠が戻らないように、消した会議の作成時刻を残す
+    deletedRoomTimes: v.optional(v.array(v.number())),
+  }),
+
+  inquiries: defineTable({
+    kind: inquiryKind,
+    name: v.optional(v.string()),
+    email: v.string(),
+    message: v.string(),
   }),
 
   aiUsage: defineTable({

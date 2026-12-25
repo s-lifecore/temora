@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { SiteFooter } from "./site-footer";
 import { ThemeDecor, ThemeDecorPeek } from "./theme-decor";
 
 export const metadata: Metadata = {
@@ -24,6 +25,7 @@ export default function NotFound() {
             トップに戻る
           </Link>
         </section>
+        <SiteFooter />
       </main>
     </div>
   );
