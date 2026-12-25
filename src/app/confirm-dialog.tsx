@@ -34,7 +34,7 @@ export function ConfirmDialog({
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
-      className="m-auto w-[calc(100%-2rem)] max-w-md rounded-2xl border border-line bg-card text-fg shadow-xl backdrop:bg-black/50"
+      className="m-auto w-[calc(100%-2rem)] max-w-md rounded-2xl border border-line bg-card text-left text-fg shadow-xl backdrop:bg-black/50"
     >
       <div className="space-y-4 p-5">
         <h2 id={id} className="font-bold">

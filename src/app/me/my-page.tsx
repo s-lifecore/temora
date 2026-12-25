@@ -10,6 +10,7 @@ import { api } from "../../../convex/_generated/api";
 import { errorText, loadSession, saveSession } from "@/lib/client";
 import { formatDateTime } from "@/lib/time";
 import { useJstDay } from "@/lib/use-jst-day";
+import { ConfirmDialog } from "../confirm-dialog";
 import { ExpiryNote } from "../expiry-note";
 import { GoogleButton } from "../google-button";
 
@@ -60,7 +61,6 @@ function SignedIn() {
   }
 
   async function removeAccount() {
-    if (!window.confirm("アカウントと、あなたが作った会議をすべて削除します。元に戻せません。削除しますか？")) return;
     setError("");
     try {
       await deleteAccount();
@@ -116,6 +116,7 @@ export function MyPageView({
   onSignOut: () => void;
   onDelete: () => void;
 }) {
+  const [confirming, setConfirming] = useState(false);
   const active = rooms?.filter((r) => r.phase !== "decided") ?? [];
   const decided = rooms?.filter((r) => r.phase === "decided") ?? [];
   return (
@@ -168,9 +169,21 @@ export function MyPageView({
           <button type="button" className="btn-ghost w-full" onClick={onSignOut}>
             ログアウト
           </button>
-          <button type="button" className="text-xs text-x underline" onClick={onDelete}>
+          <button type="button" className="text-xs text-x underline" onClick={() => setConfirming(true)}>
             アカウントを削除
           </button>
+          {confirming && (
+            <ConfirmDialog
+              title="アカウントを削除しますか？"
+              action="削除する"
+              onConfirm={onDelete}
+              onClose={() => setConfirming(false)}
+            >
+              <p>
+                アカウントと、あなたが作った会議をすべて削除します。会議には、参加者全員の案や承認も含まれます。元に戻せません。
+              </p>
+            </ConfirmDialog>
+          )}
         </section>
       </aside>
     </div>

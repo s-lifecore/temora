@@ -98,7 +98,7 @@ function Joined({ code, session }: { code: string; session: Session }) {
             {p === "feedback" && <Feedback view={view} act={act} />}
             {p === "tie" && <Tie view={view} act={act} />}
             {p === "decided" && <Decided view={view} />}
-            {view.me.isHost && <DeleteRoom code={code} token={session.token} />}
+            {view.me.isHost && <DeleteRoom code={code} token={session.token} title={view.room.title} />}
           </div>
         </div>
         <SiteFooter />
