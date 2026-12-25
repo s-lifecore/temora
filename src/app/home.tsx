@@ -3,13 +3,13 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useAuthActions } from "@convex-dev/auth/react";
-import { useSignInWithGoogle } from "@convex-dev/auth/methods/google/react";
 import { useConvexAuth, useMutation, useQuery } from "convex/react";
 import { useState } from "react";
 import { api } from "../../convex/_generated/api";
 import { errorText, saveSession } from "@/lib/client";
 import { DEFAULT_DESIGN, DESIGNS, type Design } from "@/lib/designs";
 import { formatDateTime, nextHour, toLocalInput } from "@/lib/time";
+import { GoogleButton } from "./google-button";
 import { SiteFooter } from "./site-footer";
 import { SupportCard } from "./support-link";
 import { ThemeDecor, ThemeDecorPeek } from "./theme-decor";
@@ -377,35 +377,13 @@ function CreateForm({ design, onDesign }: { design: Design; onDesign: (d: Design
 }
 
 function SignInCard({ loading }: { loading: boolean }) {
-  const { signIn } = useSignInWithGoogle(api.auth);
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState("");
   return (
     <section className="card space-y-3">
       <h2 className="font-bold">ホストとして会議を作る</h2>
       <p className="text-sm leading-relaxed text-muted">
         会議を作るにはログインが必要です。招待された人は、ログインしなくても参加できます。
       </p>
-      <button
-        className="btn w-full"
-        disabled={loading || busy}
-        onClick={async () => {
-          setBusy(true);
-          setError("");
-          try {
-            const res = await signIn();
-            if (res && "error" in res && res.error) {
-              setError("ログインを始められませんでした。少し待ってからもう一度試してください");
-              setBusy(false);
-            }
-          } catch (e) {
-            setError(errorText(e));
-            setBusy(false);
-          }
-        }}
-      >
-        {loading ? "確認中…" : busy ? "Google に移動しています…" : "Google でログイン"}
-      </button>
+      <GoogleButton loading={loading} />
       <p className="hint leading-relaxed">
         ログインすると、
         <Link href="/terms" className="underline">
@@ -417,7 +395,6 @@ function SignInCard({ loading }: { loading: boolean }) {
         </Link>
         に同意したものとします。
       </p>
-      {error && <p className="text-sm text-x">{error}</p>}
     </section>
   );
 }

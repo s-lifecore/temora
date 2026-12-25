@@ -41,6 +41,14 @@ export async function claimAiCall(ctx: MutationCtx): Promise<boolean> {
   return true;
 }
 
+export async function aiUsedToday(ctx: QueryCtx): Promise<number> {
+  const row = await ctx.db
+    .query("aiUsage")
+    .withIndex("by_day", (q) => q.eq("day", jstDay()))
+    .unique();
+  return row?.count ?? 0;
+}
+
 export async function roomsCreatedToday(ctx: QueryCtx, ownerId: Id<"users">): Promise<number> {
   const since = Date.now() - 24 * HOUR;
   const rooms = await ctx.db

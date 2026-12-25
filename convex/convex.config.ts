@@ -9,6 +9,7 @@ const app = defineApp({
     AUTH_GOOGLE_CLIENT_ID: v.string(),
     AUTH_GOOGLE_CLIENT_SECRET: v.string(),
     CONTACT_DISCORD_WEBHOOK_URL: v.optional(v.string()),
+    ADMIN_EMAILS: v.optional(v.string()),
   },
 });
 

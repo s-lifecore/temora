@@ -40,7 +40,16 @@ export default defineSchema({
     name: v.optional(v.string()),
     email: v.string(),
     message: v.string(),
-  }),
+    done: v.boolean(),
+  }).index("by_done", ["done"]),
+
+  adminSessions: defineTable({
+    sessionId: v.string(),
+    codeHash: v.optional(v.string()),
+    codeExpiresAt: v.number(),
+    attempts: v.number(),
+    verifiedUntil: v.optional(v.number()),
+  }).index("by_session", ["sessionId"]),
 
   aiUsage: defineTable({
     day: v.string(),

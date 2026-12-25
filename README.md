@@ -77,7 +77,8 @@ GitHub Actions（`.github/workflows/ci.yml`）で、push と PR のたびに che
 | `AUTH_ALLOWED_ORIGINS`        | 本番 | ログイン後に戻ってよいサイトの URL（カンマ区切り、例 `https://temora.example.com`）。未設定なら localhost のみ |
 | `AI_MODEL`                    |      | 使うモデル（未設定なら `claude-haiku-5-5`）                                                                    |
 | `AI_DAILY_LIMIT`              |      | サイト全体の1日あたりの AI 呼び出し上限（未設定なら 300）。超えるとホストの手動判定に切り替わる                |
-| `CONTACT_DISCORD_WEBHOOK_URL` |      | お問い合わせの中身を届ける Discord の Webhook。未設定なら通知しない                                            |
+| `CONTACT_DISCORD_WEBHOOK_URL` |      | お問い合わせの到着と、管理画面の確認コードを届ける Discord の Webhook                                          |
+| `ADMIN_EMAILS`                |      | 管理画面（`/admin`）に入れる Google アカウントのメールアドレス（カンマ区切り）。未設定なら誰も入れない         |
 | `AI_MOCK`                     |      | `1` のときだけ AI を呼ばず見本の判定で動く。本番では設定しない                                                 |
 
 ### Google ログインの準備

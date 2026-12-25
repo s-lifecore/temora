@@ -19,23 +19,26 @@ const setup = () => {
 };
 type T = ReturnType<typeof setup>;
 
-async function signUp(t: T, providerAccountId: string) {
-  const userId = await t.run((ctx) => ctx.db.insert("users", { name: providerAccountId }));
-  const tokens = await t.run(async (ctx) => {
-    await ctx.runMutation(components.authGoogle.provider._internal_dangerous_createAccount, {
-      userId,
-      providerAccountId,
-    });
-    return ctx.runMutation(components.auth.public._internal_dangerous_signIn, {
+async function signIn(t: T, userId: string) {
+  const tokens = await t.run((ctx) =>
+    ctx.runMutation(components.auth.public._internal_dangerous_signIn, {
       claims: { method: "google", profile: {} },
       componentPath: "authGoogle",
       userId,
       accessTokenTtlSeconds: 3600,
       refreshInactivityTimeoutSeconds: 86400,
       sessionMaxLifetimeSeconds: 86400,
-    });
-  });
-  return { userId, as: t.withIdentity(sessionIdentity(tokens)) };
+    }),
+  );
+  return t.withIdentity(sessionIdentity(tokens));
+}
+
+async function signUp(t: T, providerAccountId: string) {
+  const userId = await t.run((ctx) => ctx.db.insert("users", { name: providerAccountId }));
+  await t.run((ctx) =>
+    ctx.runMutation(components.authGoogle.provider._internal_dangerous_createAccount, { userId, providerAccountId }),
+  );
+  return { userId, as: await signIn(t, userId) };
 }
 
 const room = () => ({
@@ -158,24 +161,106 @@ describe("お問い合わせ", () => {
     expect(await saved(t)).toHaveLength(0);
   });
 
-  it("中身と返信先を Discord に送り、メンションは無効にする", async () => {
+  it("Discord には種別だけを送り、個人情報や本文を含めない", async () => {
     vi.stubEnv("CONTACT_DISCORD_WEBHOOK_URL", "https://discord.example/hook");
     const fetchMock = vi.fn<typeof fetch>(async () => new Response(null, { status: 204 }));
     vi.stubGlobal("fetch", fetchMock);
     const t = setup();
-    await t.mutation(api.contact.send, { ...form, name: "山田", message: "@everyone 動かない" });
+    await t.mutation(api.contact.send, { ...form, name: "山田" });
     await t.finishAllScheduledFunctions(() => vi.advanceTimersByTime(1));
     expect(fetchMock).toHaveBeenCalledTimes(1);
-    expect(JSON.parse(String(fetchMock.mock.calls[0][1]?.body))).toMatchObject({
-      embeds: [
-        {
-          title: "不具合の報告",
-          description: "@everyone 動かない",
-          fields: [{ value: "山田" }, { value: "a@example.com" }],
-        },
-      ],
-      allowed_mentions: { parse: [] },
-    });
+    const body = String(fetchMock.mock.calls[0][1]?.body);
+    expect(body).toContain("不具合の報告");
+    expect(body).not.toMatch(/example\.com|山田|動かない/);
     vi.unstubAllGlobals();
+  });
+});
+
+describe("管理画面", () => {
+  const sent: string[] = [];
+  const lastCode = () => sent.at(-1)!.match(/\d{6}/)![0];
+
+  beforeEach(() => {
+    sent.length = 0;
+    vi.stubEnv("ADMIN_EMAILS", "owner@example.com");
+    vi.stubEnv("CONTACT_DISCORD_WEBHOOK_URL", "https://discord.example/hook");
+    vi.stubGlobal(
+      "fetch",
+      vi.fn<typeof fetch>(async (_u, init) => {
+        sent.push(String(init?.body));
+        return new Response(null, { status: 204 });
+      }),
+    );
+  });
+  afterEach(() => vi.unstubAllGlobals());
+
+  async function login(t: T, id: string, email?: string) {
+    const user = await signUp(t, id);
+    await t.run((ctx) => ctx.db.patch(user.userId, { email }));
+    return user;
+  }
+  async function code(t: T, as: Awaited<ReturnType<typeof signUp>>["as"]) {
+    await as.mutation(api.admin.requestCode, {});
+    await vi.advanceTimersByTimeAsync(10);
+    await t.finishInProgressScheduledFunctions();
+    return lastCode();
+  }
+
+  it("許可していない人は、状態も分からず、何も読めない", async () => {
+    const t = setup();
+    await t.mutation(api.contact.send, { kind: "bug", name: "", email: "a@example.com", message: "x", website: "" });
+    const other = await login(t, "b", "other@example.com");
+    const noEmail = await login(t, "c");
+    for (const as of [t, other.as, noEmail.as]) {
+      expect(await as.query(api.admin.status, {})).toBe("none");
+      await expect(as.mutation(api.admin.requestCode, {})).rejects.toThrow("権限");
+      await expect(as.query(api.admin.inquiries, { done: false })).rejects.toThrow("権限");
+    }
+  });
+
+  it("許可リストが空なら、誰も入れない", async () => {
+    vi.stubEnv("ADMIN_EMAILS", "");
+    const t = setup();
+    const { as } = await login(t, "a", "owner@example.com");
+    expect(await as.query(api.admin.status, {})).toBe("none");
+  });
+
+  it("確認コードを入れるまで読めず、12時間で切れる。別のログインには効かない", async () => {
+    const t = setup();
+    await t.mutation(api.contact.send, { kind: "bug", name: "", email: "a@example.com", message: "x", website: "" });
+    const { as, userId } = await login(t, "a", "owner@example.com");
+    expect(await as.query(api.admin.status, {})).toBe("needsCode");
+    await expect(as.query(api.admin.inquiries, { done: false })).rejects.toThrow("権限");
+    const c = await code(t, as);
+    expect(await as.mutation(api.admin.verifyCode, { code: c })).toBe(true);
+    const [row] = await as.query(api.admin.inquiries, { done: false });
+    expect(row.message).toBe("x");
+
+    const second = await signIn(t, userId);
+    expect(await second.query(api.admin.status, {})).toBe("needsCode");
+    expect(await second.mutation(api.admin.verifyCode, { code: c })).toBe(false);
+
+    await as.mutation(api.admin.setDone, { id: row._id, done: true });
+    expect(await as.query(api.admin.inquiries, { done: false })).toHaveLength(0);
+    await as.mutation(api.admin.removeInquiry, { id: row._id });
+    expect(await as.query(api.admin.inquiries, { done: true })).toHaveLength(0);
+
+    vi.setSystemTime(Date.now() + DAY / 2 + 1000);
+    await expect(as.query(api.admin.inquiries, { done: false })).rejects.toThrow("権限");
+  });
+
+  it("コードは5回間違えるか10分たつと無効になり、発行の回数にも限りがある", async () => {
+    const t = setup();
+    const { as } = await login(t, "a", "owner@example.com");
+    const c = await code(t, as);
+    const wrong = c === "000000" ? "111111" : "000000";
+    for (let i = 0; i < 5; i++) expect(await as.mutation(api.admin.verifyCode, { code: wrong })).toBe(false);
+    expect(await as.mutation(api.admin.verifyCode, { code: c })).toBe(false);
+
+    const c2 = await code(t, as);
+    vi.setSystemTime(Date.now() + 11 * 60_000);
+    expect(await as.mutation(api.admin.verifyCode, { code: c2 })).toBe(false);
+    for (let i = 0; i < 3; i++) await code(t, as);
+    await expect(as.mutation(api.admin.requestCode, {})).rejects.toThrow("続いて");
   });
 });

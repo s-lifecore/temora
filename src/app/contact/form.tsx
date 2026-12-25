@@ -5,18 +5,9 @@ import Link from "next/link";
 import { useState } from "react";
 import { api } from "../../../convex/_generated/api";
 import { errorText } from "@/lib/client";
+import { INQUIRY_KINDS, type InquiryKind } from "@/lib/inquiry";
 
-const KINDS = [
-  ["question", "使い方の質問"],
-  ["bug", "不具合の報告"],
-  ["request", "要望・感想"],
-  ["privacy", "個人情報について"],
-  ["business", "団体での利用・その他"],
-] as const;
-
-type Kind = (typeof KINDS)[number][0];
-
-const EMPTY = { kind: "question" as Kind, name: "", email: "", message: "", website: "" };
+const EMPTY = { kind: "question" as InquiryKind, name: "", email: "", message: "", website: "" };
 
 export function ContactForm() {
   const send = useMutation(api.contact.send);
@@ -65,8 +56,13 @@ export function ContactForm() {
         <label className="label" htmlFor="kind">
           種別
         </label>
-        <select id="kind" className="input" value={form.kind} onChange={(e) => set("kind", e.target.value as Kind)}>
-          {KINDS.map(([id, label]) => (
+        <select
+          id="kind"
+          className="input"
+          value={form.kind}
+          onChange={(e) => set("kind", e.target.value as InquiryKind)}
+        >
+          {Object.entries(INQUIRY_KINDS).map(([id, label]) => (
             <option key={id} value={id}>
               {label}
             </option>

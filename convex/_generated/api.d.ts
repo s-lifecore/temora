@@ -8,10 +8,12 @@
  * @module
  */
 
+import type * as admin from "../admin.js";
 import type * as ai from "../ai.js";
 import type * as aiEval from "../aiEval.js";
 import type * as auth from "../auth.js";
 import type * as contact from "../contact.js";
+import type * as discord from "../discord.js";
 import type * as engine from "../engine.js";
 import type * as model from "../model.js";
 import type * as rooms from "../rooms.js";
@@ -24,10 +26,12 @@ import type {
 } from "convex/server";
 
 declare const fullApi: ApiFromModules<{
+  admin: typeof admin;
   ai: typeof ai;
   aiEval: typeof aiEval;
   auth: typeof auth;
   contact: typeof contact;
+  discord: typeof discord;
   engine: typeof engine;
   model: typeof model;
   rooms: typeof rooms;
