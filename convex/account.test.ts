@@ -4,7 +4,7 @@ import { registerGoogleOauth } from "@convex-dev/auth/components/google/test";
 import rateLimiter from "@convex-dev/rate-limiter/test";
 import { convexTest } from "convex-test";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { api, components, internal } from "./_generated/api";
+import { api, components } from "./_generated/api";
 import schema from "./schema";
 
 const modules = import.meta.glob("./**/*.ts");
@@ -158,15 +158,24 @@ describe("お問い合わせ", () => {
     expect(await saved(t)).toHaveLength(0);
   });
 
-  it("通知に個人情報や本文を含めない", async () => {
+  it("中身と返信先を Discord に送り、メンションは無効にする", async () => {
     vi.stubEnv("CONTACT_DISCORD_WEBHOOK_URL", "https://discord.example/hook");
     const fetchMock = vi.fn<typeof fetch>(async () => new Response(null, { status: 204 }));
     vi.stubGlobal("fetch", fetchMock);
     const t = setup();
-    await t.mutation(api.contact.send, { ...form, name: "山田" });
-    await t.action(internal.contact.notify, { kind: "bug" });
-    expect(fetchMock).toHaveBeenCalled();
-    expect(String(fetchMock.mock.calls[0][1]?.body)).not.toMatch(/example\.com|山田|動かない/);
+    await t.mutation(api.contact.send, { ...form, name: "山田", message: "@everyone 動かない" });
+    await t.finishAllScheduledFunctions(() => vi.advanceTimersByTime(1));
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(JSON.parse(String(fetchMock.mock.calls[0][1]?.body))).toMatchObject({
+      embeds: [
+        {
+          title: "不具合の報告",
+          description: "@everyone 動かない",
+          fields: [{ value: "山田" }, { value: "a@example.com" }],
+        },
+      ],
+      allowed_mentions: { parse: [] },
+    });
     vi.unstubAllGlobals();
   });
 });
