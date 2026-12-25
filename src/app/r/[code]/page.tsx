@@ -18,7 +18,11 @@ export const metadata: Metadata = {
 
 export default function Page({ params }: PageProps<"/r/[code]">) {
   return (
-    <Suspense fallback={<main className="mx-auto max-w-3xl px-4 py-10 text-sm text-muted">読み込み中…</main>}>
+    <Suspense
+      fallback={
+        <main className="mx-auto max-w-3xl px-4 py-10 text-sm text-muted lg:max-w-6xl lg:px-6">読み込み中…</main>
+      }
+    >
       <RoomLoader params={params} />
     </Suspense>
   );

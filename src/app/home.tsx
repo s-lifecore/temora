@@ -24,42 +24,47 @@ export function Home({ children }: { children: React.ReactNode }) {
   return (
     <div data-design={design} className="min-h-screen">
       <ThemeDecor design={design} />
-      <main className="mx-auto max-w-xl px-4 py-10">
-        <header className="mb-8">
-          <p className="text-sm font-semibold text-accent">
-            Temora <span className="font-normal text-muted">テモラ</span>
-          </p>
-          <h1 className="mt-1 text-2xl leading-snug font-bold">アイデアを持ち寄って、みんなでテーマを決める。</h1>
-          <p className="mt-3 text-sm leading-relaxed text-muted">
-            各自が案と「譲れない条件」を出すと、AI が全案を同じ基準で ○△✕ に照らします。AI
-            は推薦しません。候補を最大3つに絞り、どれにするかは全員の承認で決めます。集まれなくても、締切が来たら自動で進みます。
-          </p>
-        </header>
+      <main className="mx-auto max-w-xl px-4 py-10 md:max-w-2xl lg:max-w-6xl lg:px-6 lg:py-14">
+        <div className="lg:grid lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:items-start lg:gap-12">
+          <div className="lg:sticky lg:top-10">
+            <header className="mb-8">
+              <p className="text-sm font-semibold text-accent">
+                Temora <span className="font-normal text-muted">テモラ</span>
+              </p>
+              <h1 className="mt-1 text-2xl leading-snug font-bold [word-break:auto-phrase] lg:mt-2 lg:text-4xl lg:leading-snug">
+                アイデアを持ち寄って、みんなでテーマを決める。
+              </h1>
+              <p className="mt-3 text-sm leading-relaxed text-muted lg:mt-5 lg:text-base lg:leading-relaxed">
+                各自が案と「譲れない条件」を出すと、AI が全案を同じ基準で ○△✕ に照らします。AI
+                は推薦しません。候補を最大3つに絞り、どれにするかは全員の承認で決めます。集まれなくても、締切が来たら自動で進みます。
+              </p>
+            </header>
 
-        <ThemeDecorPeek design={design} only="left" className="-mt-4" />
-        <section className="card mb-6">
-          <h2 className="mb-3 font-bold">招待された会議に入る</h2>
-          <form
-            className="flex gap-2"
-            onSubmit={(e) => {
-              e.preventDefault();
-              if (joinCode.trim()) router.push(`/r/${joinCode.trim().toUpperCase()}`);
-            }}
-          >
-            <input
-              className="input font-mono tracking-widest uppercase"
-              placeholder="会議コード（8文字）"
-              value={joinCode}
-              onChange={(e) => setJoinCode(e.target.value)}
-              maxLength={8}
-            />
-            <button className="btn shrink-0" disabled={joinCode.trim().length !== 8}>
-              入る
-            </button>
-          </form>
-        </section>
-
-        {!isAuthenticated ? <SignInCard loading={isLoading} /> : <CreateForm design={design} onDesign={setDesign} />}
+            <ThemeDecorPeek design={design} only="left" className="-mt-4" />
+            <section className="card mb-6">
+              <h2 className="mb-3 font-bold">招待された会議に入る</h2>
+              <form
+                className="flex gap-2"
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  if (joinCode.trim()) router.push(`/r/${joinCode.trim().toUpperCase()}`);
+                }}
+              >
+                <input
+                  className="input font-mono tracking-widest uppercase"
+                  placeholder="会議コード（8文字）"
+                  value={joinCode}
+                  onChange={(e) => setJoinCode(e.target.value)}
+                  maxLength={8}
+                />
+                <button className="btn shrink-0" disabled={joinCode.trim().length !== 8}>
+                  入る
+                </button>
+              </form>
+            </section>
+          </div>
+          {!isAuthenticated ? <SignInCard loading={isLoading} /> : <CreateForm design={design} onDesign={setDesign} />}
+        </div>
 
         {children}
 
@@ -231,32 +236,34 @@ function CreateForm({ design, onDesign }: { design: Design; onDesign: (d: Design
     <form className="card space-y-5" onSubmit={create}>
       <h2 className="font-bold">ホストとして会議を作る</h2>
       <Account />
-      <div>
-        <label className="label" htmlFor="f3">
-          あなたの名前
-        </label>
-        <input
-          id="f3"
-          className="input"
-          required
-          maxLength={30}
-          value={form.hostName}
-          onChange={(e) => set("hostName", e.target.value)}
-        />
-      </div>
-      <div>
-        <label className="label" htmlFor="f1">
-          何を決める？
-        </label>
-        <input
-          id="f1"
-          className="input"
-          required
-          maxLength={60}
-          placeholder="例：ハッカソンで作るもの"
-          value={form.title}
-          onChange={(e) => set("title", e.target.value)}
-        />
+      <div className="grid gap-5 lg:grid-cols-2">
+        <div>
+          <label className="label" htmlFor="f3">
+            あなたの名前
+          </label>
+          <input
+            id="f3"
+            className="input"
+            required
+            maxLength={30}
+            value={form.hostName}
+            onChange={(e) => set("hostName", e.target.value)}
+          />
+        </div>
+        <div>
+          <label className="label" htmlFor="f1">
+            何を決める？
+          </label>
+          <input
+            id="f1"
+            className="input"
+            required
+            maxLength={60}
+            placeholder="例：ハッカソンで作るもの"
+            value={form.title}
+            onChange={(e) => set("title", e.target.value)}
+          />
+        </div>
       </div>
       <div>
         <label className="label" htmlFor="f2">
@@ -304,50 +311,52 @@ function CreateForm({ design, onDesign }: { design: Design; onDesign: (d: Design
         <textarea id="f4" className="input min-h-24" value={form.axes} onChange={(e) => set("axes", e.target.value)} />
         <p className="hint mt-1">各メンバーの「譲れない条件」は、参加したあとにそれぞれが追加します。</p>
       </div>
-      <div>
-        <div className="flex items-end justify-between">
-          <label className="label" htmlFor="f5">
-            案の締切
-          </label>
-          <ThemeDecorPeek design={design} only="right" className="mb-0 pr-3" />
+      <div className="grid items-start gap-5 lg:grid-cols-2">
+        <div>
+          <div className="flex items-end justify-between">
+            <label className="label" htmlFor="f5">
+              案の締切
+            </label>
+            <ThemeDecorPeek design={design} only="right" className="mb-0 pr-3 lg:hidden" />
+          </div>
+          <input
+            id="f5"
+            type="datetime-local"
+            className="input"
+            required
+            min={minAt}
+            value={form.collectAt}
+            onChange={(e) => set("collectAt", e.target.value)}
+          />
+          <p className="hint mt-1">この日時までに各自が案を出します。全員が提出すれば、締切前でも次に進みます。</p>
         </div>
-        <input
-          id="f5"
-          type="datetime-local"
-          className="input"
-          required
-          min={minAt}
-          value={form.collectAt}
-          onChange={(e) => set("collectAt", e.target.value)}
-        />
-        <p className="hint mt-1">この日時までに各自が案を出します。全員が提出すれば、締切前でも次に進みます。</p>
-      </div>
-      <div>
-        <label className="label" htmlFor="f6">
-          承認を受け付ける時間
-        </label>
-        <select
-          id="f6"
-          className="input"
-          value={form.voteHours}
-          onChange={(e) => set("voteHours", Number(e.target.value))}
-        >
-          {[3, 12, 24, 48, 72].map((h) => (
-            <option key={h} value={h}>
-              候補が出てから {h < 24 ? `${h}時間` : `${h / 24}日`}
-            </option>
-          ))}
-        </select>
-        <p className="hint mt-1">
-          AI が候補を出したあと、全員が「これならいい」を付けるまでの時間です。全員が付ければ早く終わります。
-          {Number.isFinite(new Date(form.collectAt).getTime()) && (
-            <>
-              {" "}
-              目安：案の締切 {formatDateTime(new Date(form.collectAt).getTime())} → 承認の締切{" "}
-              {formatDateTime(new Date(form.collectAt).getTime() + form.voteHours * 3_600_000)} ごろ
-            </>
-          )}
-        </p>
+        <div>
+          <label className="label" htmlFor="f6">
+            承認を受け付ける時間
+          </label>
+          <select
+            id="f6"
+            className="input"
+            value={form.voteHours}
+            onChange={(e) => set("voteHours", Number(e.target.value))}
+          >
+            {[3, 12, 24, 48, 72].map((h) => (
+              <option key={h} value={h}>
+                候補が出てから {h < 24 ? `${h}時間` : `${h / 24}日`}
+              </option>
+            ))}
+          </select>
+          <p className="hint mt-1">
+            AI が候補を出したあと、全員が「これならいい」を付けるまでの時間です。全員が付ければ早く終わります。
+            {Number.isFinite(new Date(form.collectAt).getTime()) && (
+              <>
+                {" "}
+                目安：案の締切 {formatDateTime(new Date(form.collectAt).getTime())} → 承認の締切{" "}
+                {formatDateTime(new Date(form.collectAt).getTime() + form.voteHours * 3_600_000)} ごろ
+              </>
+            )}
+          </p>
+        </div>
       </div>
       <fieldset>
         <legend className="label">最多票が同数になったら</legend>

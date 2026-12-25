@@ -34,10 +34,10 @@ const FAQ = [
 
 export function About() {
   return (
-    <div className="mt-10 space-y-8">
+    <div className="mt-10 space-y-8 lg:mt-16 lg:space-y-12">
       <section>
         <h2 className="mb-3 font-bold">Temora の使い方</h2>
-        <ol className="space-y-3">
+        <ol className="grid gap-3 lg:grid-cols-3">
           {STEPS.map((s, i) => (
             <li key={s.title} className="card">
               <h3 className="text-sm font-semibold">
@@ -51,7 +51,7 @@ export function About() {
       </section>
       <section>
         <h2 className="mb-3 font-bold">よくある質問</h2>
-        <dl className="card space-y-4">
+        <dl className="card grid gap-x-10 gap-y-4 lg:grid-cols-2 lg:gap-y-6 lg:p-7">
           {FAQ.map((f) => (
             <div key={f.q}>
               <dt className="text-sm font-semibold">{f.q}</dt>

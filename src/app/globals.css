@@ -271,18 +271,18 @@ body {
   .theme-decor-peek > div {
     width: 52px;
   }
-  @media (min-width: 1280px) {
+  @media (min-width: 1600px) {
     .theme-decor-peek {
       display: none;
     }
   }
 }
-@media (min-width: 1280px) {
+@media (min-width: 1600px) {
   .theme-decor {
     display: block;
     position: fixed;
     bottom: 2rem;
-    width: min(220px, calc((100vw - 48rem) / 2 - 3rem));
+    width: min(220px, calc((100vw - 72rem) / 2 - 3rem));
     pointer-events: none;
     z-index: 0;
   }

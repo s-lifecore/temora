@@ -7,6 +7,7 @@ export const metadata = pageMetadata("/terms", "利用規約", "Temora（テモ�
 export default function TermsPage() {
   return (
     <DocumentPage
+      toc
       title="利用規約"
       lead={`この規約は、${OPERATOR}（以下「運営者」）が提供する Temora（以下「本サービス」）の利用条件を定めるものです。`}
       updated="2026年12月25日"

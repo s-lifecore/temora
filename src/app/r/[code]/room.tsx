@@ -76,22 +76,29 @@ function Joined({ code, session }: { code: string; session: Session }) {
   const view = useQuery(api.rooms.view, { code, token: session.token });
   const act = useAct(code, session.token);
 
-  if (!view) return <main className="mx-auto max-w-3xl px-4 py-10 text-sm text-muted">読み込み中…</main>;
+  if (!view)
+    return <main className="mx-auto max-w-3xl px-4 py-10 text-sm text-muted lg:max-w-6xl lg:px-6">読み込み中…</main>;
 
   const p = view.room.phase;
   return (
     <div data-design={view.room.design} className="min-h-screen">
       <ThemeDecor design={view.room.design} />
-      <main className="mx-auto max-w-3xl space-y-5 px-4 py-8">
-        <ThemeDecorPeek design={view.room.design} className="-mb-5" />
-        <Header view={view} />
-        {p === "collecting" && <Collecting view={view} act={act} />}
-        {(p === "judging" || p === "revising") && <Working view={view} act={act} />}
-        {p === "voting" && <Voting view={view} act={act} />}
-        {p === "feedback" && <Feedback view={view} act={act} />}
-        {p === "tie" && <Tie view={view} act={act} />}
-        {p === "decided" && <Decided view={view} />}
-        {view.me.isHost && <DeleteRoom code={code} token={session.token} />}
+      <main className="mx-auto max-w-3xl px-4 py-8 lg:max-w-6xl lg:px-6 lg:py-10">
+        <div className="space-y-5 lg:grid lg:grid-cols-[19rem_minmax(0,1fr)] lg:items-start lg:gap-6 lg:space-y-0">
+          <div className="lg:sticky lg:top-6">
+            <ThemeDecorPeek design={view.room.design} />
+            <Header view={view} />
+          </div>
+          <div className="min-w-0 space-y-5">
+            {p === "collecting" && <Collecting view={view} act={act} />}
+            {(p === "judging" || p === "revising") && <Working view={view} act={act} />}
+            {p === "voting" && <Voting view={view} act={act} />}
+            {p === "feedback" && <Feedback view={view} act={act} />}
+            {p === "tie" && <Tie view={view} act={act} />}
+            {p === "decided" && <Decided view={view} />}
+            {view.me.isHost && <DeleteRoom code={code} token={session.token} />}
+          </div>
+        </div>
         <SiteFooter />
       </main>
     </div>
@@ -108,16 +115,16 @@ function Join({ code, onJoined }: { code: string; onJoined: (s: Session) => void
   return (
     <div data-design={info?.design ?? "simple"} className="min-h-screen">
       <ThemeDecor design={info?.design ?? "simple"} />
-      <main className="mx-auto max-w-md px-4 py-12">
+      <main className="mx-auto max-w-md px-4 py-12 lg:max-w-4xl lg:py-20">
         <ThemeDecorPeek design={info?.design ?? "simple"} />
-        <div className="card space-y-4">
+        <div className="card space-y-4 lg:p-8">
           <p className="text-sm font-semibold text-accent">Temora</p>
           {info === undefined && <p className="text-sm text-muted">読み込み中…</p>}
           {info === null && <p className="text-sm text-x">会議が見つかりません。コードを確認してください。</p>}
           {info && (
-            <>
+            <div className="grid gap-4 lg:grid-cols-2 lg:gap-12">
               <div>
-                <h1 className="text-xl font-bold">{info.title}</h1>
+                <h1 className="text-xl font-bold lg:text-2xl">{info.title}</h1>
                 {info.theme && <p className="mt-1 text-sm whitespace-pre-wrap text-muted">{info.theme}</p>}
               </div>
               {info.open ? (
@@ -163,7 +170,7 @@ function Join({ code, onJoined }: { code: string; onJoined: (s: Session) => void
               ) : (
                 <p className="text-sm text-muted">案の受付が終わったため、新しく参加できません。</p>
               )}
-            </>
+            </div>
           )}
           {error && <p className="text-sm text-x">{error}</p>}
         </div>

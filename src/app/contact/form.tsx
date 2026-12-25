@@ -69,33 +69,35 @@ export function ContactForm() {
           ))}
         </select>
       </div>
-      <div>
-        <label className="label" htmlFor="name">
-          お名前（任意）
-        </label>
-        <input
-          id="name"
-          className="input"
-          maxLength={50}
-          autoComplete="name"
-          value={form.name}
-          onChange={(e) => set("name", e.target.value)}
-        />
-      </div>
-      <div>
-        <label className="label" htmlFor="email">
-          メールアドレス
-        </label>
-        <input
-          id="email"
-          type="email"
-          className="input"
-          required
-          maxLength={254}
-          autoComplete="email"
-          value={form.email}
-          onChange={(e) => set("email", e.target.value)}
-        />
+      <div className="grid gap-5 lg:grid-cols-2">
+        <div>
+          <label className="label" htmlFor="name">
+            お名前（任意）
+          </label>
+          <input
+            id="name"
+            className="input"
+            maxLength={50}
+            autoComplete="name"
+            value={form.name}
+            onChange={(e) => set("name", e.target.value)}
+          />
+        </div>
+        <div>
+          <label className="label" htmlFor="email">
+            メールアドレス
+          </label>
+          <input
+            id="email"
+            type="email"
+            className="input"
+            required
+            maxLength={254}
+            autoComplete="email"
+            value={form.email}
+            onChange={(e) => set("email", e.target.value)}
+          />
+        </div>
       </div>
       <div>
         <label className="label" htmlFor="message">
