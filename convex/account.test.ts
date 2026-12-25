@@ -5,6 +5,7 @@ import rateLimiter from "@convex-dev/rate-limiter/test";
 import { convexTest } from "convex-test";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { api, components } from "./_generated/api";
+import { jstDay, untilNextJstDay } from "../src/lib/time";
 import schema from "./schema";
 
 const modules = import.meta.glob("./**/*.ts");
@@ -317,7 +318,7 @@ describe("管理画面", () => {
     await t.mutation(api.rooms.vote, { code: c, token, approved: [ideaIds[0]] });
     await t.mutation(api.rooms.remove, { code: c, token });
 
-    const { totals, daily } = await as.query(api.admin.stats, { days: 7 });
+    const { totals, daily } = await as.query(api.admin.stats, { days: 7, today: jstDay() });
     expect(totals).toEqual({
       created: 1,
       closed: 1,
@@ -330,7 +331,24 @@ describe("管理画面", () => {
     expect(daily).toHaveLength(7);
     expect(daily.at(-1)).toMatchObject({ created: 1, decided: 1 });
     expect(guest.code).toBe(c);
-    await expect(t.query(api.admin.stats, { days: 7 })).rejects.toThrow("権限");
+    await expect(t.query(api.admin.stats, { days: 7, today: jstDay() })).rejects.toThrow("権限");
     await expect(t.query(api.admin.overview, {})).rejects.toThrow("権限");
+  });
+
+  it("日付は日本時間の0時で切り替わる", async () => {
+    const t = setup();
+    vi.setSystemTime(new Date("2030-01-01T23:59:59+09:00"));
+    expect(untilNextJstDay()).toBe(1000);
+    const { as } = await login(t, "a", "owner@example.com");
+    await as.mutation(api.admin.verifyCode, { code: await code(t, as) });
+    vi.setSystemTime(new Date("2030-01-01T23:59:59+09:00"));
+    await make(as);
+    vi.setSystemTime(new Date("2030-01-02T00:00:00+09:00"));
+    await make(as);
+    const { daily } = await as.query(api.admin.stats, { days: 7, today: jstDay() });
+    expect(daily.slice(-2)).toMatchObject([
+      { day: "2030-01-01", created: 1 },
+      { day: "2030-01-02", created: 1 },
+    ]);
   });
 });

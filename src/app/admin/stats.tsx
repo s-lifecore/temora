@@ -2,8 +2,9 @@
 
 import { useQuery } from "convex/react";
 import type { FunctionReturnType } from "convex/server";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { api } from "../../../convex/_generated/api";
+import { jstDay, untilNextJstDay } from "@/lib/time";
 import { LineChart } from "./line-chart";
 
 type Overview = FunctionReturnType<typeof api.admin.overview>;
@@ -12,9 +13,25 @@ type Days = 7 | 30 | 90;
 
 export function Stats() {
   const [days, setDays] = useState<Days>(30);
+  const today = useJstDay();
   const overview = useQuery(api.admin.overview);
-  const stats = useQuery(api.admin.stats, { days });
+  const stats = useQuery(api.admin.stats, { days, today });
   return <StatsView overview={overview} stats={stats} days={days} onDays={setDays} />;
+}
+
+function useJstDay() {
+  const [today, setToday] = useState(() => jstDay());
+  useEffect(() => {
+    const update = () => setToday(jstDay());
+    const timer = setTimeout(update, untilNextJstDay() + 500);
+    // スリープ中はタイマーが止まるので、画面に戻ったときにも確かめる
+    document.addEventListener("visibilitychange", update);
+    return () => {
+      clearTimeout(timer);
+      document.removeEventListener("visibilitychange", update);
+    };
+  }, [today]);
+  return today;
 }
 
 const DECIDED = [

@@ -16,3 +16,13 @@ export function nextHour(ms: number, hoursAhead: number): number {
   d.setMinutes(0, 0, 0);
   return d.getTime();
 }
+
+const DAY = 86_400_000;
+const JST = 9 * 3_600_000;
+
+export const jstDay = (t = Date.now()) => new Date(t + JST).toISOString().slice(0, 10);
+
+export const untilNextJstDay = (t = Date.now()) => DAY - ((t + JST) % DAY);
+
+export const daysUntil = (last: string, n: number) =>
+  Array.from({ length: n }, (_, i) => new Date(Date.parse(last) - (n - 1 - i) * DAY).toISOString().slice(0, 10));

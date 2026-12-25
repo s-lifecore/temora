@@ -5,7 +5,8 @@ import { components, internal } from "./_generated/api";
 import { env, internalAction, internalMutation, mutation, query, type QueryCtx } from "./_generated/server";
 import { postToDiscord } from "./discord";
 import { AUTO_AI_ATTEMPTS, aiDailyLimit, fail, sha256 } from "./model";
-import { lastDays, type StatKey } from "./stats";
+import type { StatKey } from "./stats";
+import { daysUntil } from "../src/lib/time";
 
 const CODE_TTL = 10 * MINUTE;
 const ADMIN_TTL = 12 * HOUR;
@@ -143,10 +144,11 @@ export const overview = query({
 });
 
 export const stats = query({
-  args: { days: v.union(v.literal(7), v.literal(30), v.literal(90)) },
-  handler: async (ctx, { days }) => {
+  // today は画面から渡す。時刻が進んだだけでは、購読中のクエリは再実行されないため
+  args: { days: v.union(v.literal(7), v.literal(30), v.literal(90)), today: v.string() },
+  handler: async (ctx, { days, today }) => {
     await requireAdmin(ctx);
-    const range = lastDays(days);
+    const range = daysUntil(today, days);
     const rows = await ctx.db
       .query("dailyStats")
       .withIndex("by_day_key", (q) => q.gte("day", range[0]))

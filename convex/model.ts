@@ -2,7 +2,8 @@ import { ConvexError } from "convex/values";
 import { internal } from "./_generated/api";
 import type { Doc, Id } from "./_generated/dataModel";
 import type { MutationCtx, QueryCtx } from "./_generated/server";
-import { bump, jstDay } from "./stats";
+import { bump } from "./stats";
+import { jstDay } from "../src/lib/time";
 import { buildAxes, decide, shortlist, type MarkTable, type Outcome } from "../src/lib/rules";
 
 export const HOUR = 3_600_000;
