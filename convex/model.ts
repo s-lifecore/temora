@@ -2,6 +2,7 @@ import { ConvexError } from "convex/values";
 import { internal } from "./_generated/api";
 import type { Doc, Id } from "./_generated/dataModel";
 import type { MutationCtx, QueryCtx } from "./_generated/server";
+import { bump, jstDay } from "./stats";
 import { buildAxes, decide, shortlist, type MarkTable, type Outcome } from "../src/lib/rules";
 
 export const HOUR = 3_600_000;
@@ -25,8 +26,6 @@ export const ROOM_ASSIST_LIMIT_MESSAGE =
   "この会議で AI に整えてもらえる回数を使い切りました。案は手で書いて出してください";
 export const AI_LIMIT_ASSIST_MESSAGE = "いまは AI で整えられません。案は手で書いて出してください";
 
-const jstDay = (t = Date.now()) => new Date(t + 9 * HOUR).toISOString().slice(0, 10);
-
 export async function claimAiCall(ctx: MutationCtx): Promise<boolean> {
   if (aiMock()) return true;
   const day = jstDay();
@@ -35,18 +34,13 @@ export async function claimAiCall(ctx: MutationCtx): Promise<boolean> {
     .withIndex("by_day", (q) => q.eq("day", day))
     .unique();
   const count = row?.count ?? 0;
-  if (count >= aiDailyLimit()) return false;
+  if (count >= aiDailyLimit()) {
+    await bump(ctx, "limit:aiDaily");
+    return false;
+  }
   if (row) await ctx.db.patch(row._id, { count: count + 1 });
   else await ctx.db.insert("aiUsage", { day, count: 1 });
   return true;
-}
-
-export async function aiUsedToday(ctx: QueryCtx): Promise<number> {
-  const row = await ctx.db
-    .query("aiUsage")
-    .withIndex("by_day", (q) => q.eq("day", jstDay()))
-    .unique();
-  return row?.count ?? 0;
 }
 
 export async function roomsCreatedToday(ctx: QueryCtx, ownerId: Id<"users">): Promise<number> {
@@ -176,9 +170,11 @@ export async function startJudging(ctx: MutationCtx, room: Doc<"rooms">): Promis
   const ideas = await ideasOf(ctx, room._id);
   if (ideas.length === 0) return false;
   const withIdeas = new Set(ideas.map((i) => i.memberId));
-  const participants = (await membersOf(ctx, room._id))
-    .filter((m) => m.ready || withIdeas.has(m._id))
-    .map((m) => m._id);
+  const members = await membersOf(ctx, room._id);
+  await bump(ctx, "closed");
+  await bump(ctx, "closedMembers", members.length);
+  await bump(ctx, "closedIdeas", ideas.length);
+  const participants = members.filter((m) => m.ready || withIdeas.has(m._id)).map((m) => m._id);
   await ctx.db.patch(room._id, { phase: "judging", participants, aiAttempts: 0, aiError: undefined });
   await scheduleAi(ctx, room._id, "judging", room.round);
   return true;
@@ -215,6 +211,7 @@ export async function openVoting(
 
 export async function applyOutcome(ctx: MutationCtx, room: Doc<"rooms">, outcome: Outcome) {
   if (outcome.kind === "decided") {
+    await bump(ctx, `decided:${outcome.by}`);
     await ctx.db.patch(room._id, {
       phase: "decided",
       decidedIdeaId: outcome.ideaId as Id<"ideas">,
@@ -226,6 +223,7 @@ export async function applyOutcome(ctx: MutationCtx, room: Doc<"rooms">, outcome
   if (outcome.kind === "tie") {
     const ids = outcome.ids as Id<"ideas">[];
     if (room.tieMode === "roulette") {
+      await bump(ctx, "decided:roulette");
       await ctx.db.patch(room._id, {
         phase: "decided",
         tieIds: ids,
@@ -270,6 +268,7 @@ export async function maybeCloseVoting(ctx: MutationCtx, room: Doc<"rooms">) {
 
 export async function closeFeedback(ctx: MutationCtx, room: Doc<"rooms">) {
   if (room.phase !== "feedback") return;
+  await bump(ctx, "revised");
   await ctx.db.patch(room._id, { phase: "revising", aiAttempts: 0, aiError: undefined, phaseDeadline: undefined });
   await scheduleAi(ctx, room._id, "revising", room.round);
 }

@@ -1,6 +1,7 @@
 import { v } from "convex/values";
 import { internalMutation, internalQuery } from "./_generated/server";
 import { mark, phase } from "./schema";
+import { bump, type StatKey } from "./stats";
 import { planOf } from "../src/lib/plans";
 import {
   AI_LIMIT_ASSIST_MESSAGE,
@@ -13,7 +14,6 @@ import {
   claimAiCall,
   closeFeedback,
   closeVoting,
-  fail,
   feedbackOf,
   ideasOf,
   openVoting,
@@ -154,7 +154,8 @@ export const claimAi = internalMutation({
     const room = await ctx.db.get(roomId);
     if (!room || room.phase !== phase || room.round !== round) return false;
     const used = room.judgeCount ?? 0;
-    if (used < planOf(room.plan).judgePerRoom && (await claimAiCall(ctx))) {
+    if (used >= planOf(room.plan).judgePerRoom) await bump(ctx, "limit:judge");
+    else if (await claimAiCall(ctx)) {
       await ctx.db.patch(roomId, { judgeCount: used + 1 });
       return true;
     }
@@ -169,10 +170,14 @@ export const claimAssist = internalMutation({
     const { room, me } = await auth(ctx, code, token);
     requirePhase(room, "collecting");
     const { assistPerMember: limit, assistPerRoom } = planOf(room.plan);
-    if (me.assistCount >= limit) fail(`AI で整えられるのは1人${limit}回までです`);
+    const limited = async (key: StatKey | null, message: string) => {
+      if (key) await bump(ctx, key);
+      return { limited: message };
+    };
+    if (me.assistCount >= limit) return limited("limit:assistMember", `AI で整えられるのは1人${limit}回までです`);
     const used = room.assistCount ?? 0;
-    if (used >= assistPerRoom) fail(ROOM_ASSIST_LIMIT_MESSAGE);
-    if (!(await claimAiCall(ctx))) fail(AI_LIMIT_ASSIST_MESSAGE);
+    if (used >= assistPerRoom) return limited("limit:assistRoom", ROOM_ASSIST_LIMIT_MESSAGE);
+    if (!(await claimAiCall(ctx))) return limited(null, AI_LIMIT_ASSIST_MESSAGE);
     await ctx.db.patch(room._id, { assistCount: used + 1 });
     await ctx.db.patch(me._id, { assistCount: me.assistCount + 1 });
     return { memberId: me._id, theme: room.theme };

@@ -41,6 +41,18 @@ async function signUp(t: T, providerAccountId: string) {
   return { userId, as: await signIn(t, userId) };
 }
 
+async function make(as: Pick<T, "mutation">) {
+  const res = await as.mutation(api.rooms.create, room());
+  if ("limited" in res) throw new Error(res.limited);
+  return res;
+}
+
+async function join(t: T, code: string) {
+  const res = await t.mutation(api.rooms.join, { code, name: "参加者" });
+  if ("limited" in res) throw new Error(res.limited);
+  return res;
+}
+
 const room = () => ({
   hostName: "ホスト",
   title: "決めること",
@@ -56,7 +68,7 @@ const counts = (t: T) =>
   t.run(async (ctx) => Promise.all(TABLES.map(async (n) => (await ctx.db.query(n).collect()).length)));
 
 async function fill(t: T, code: string, token: string) {
-  const guest = await t.mutation(api.rooms.join, { code, name: "参加者" });
+  const guest = await join(t, code);
   for (const s of [token, guest.token]) await t.mutation(api.rooms.saveIdea, { code, token: s, title: "案", body: "" });
   await t.run(async (ctx) => {
     const idea = (await ctx.db.query("ideas").order("desc").first())!;
@@ -82,10 +94,10 @@ describe("会議の削除", () => {
   it("ホストだけが、ほかの会議に触れずに全データを消せる", async () => {
     const t = setup();
     const { as } = await signUp(t, "a");
-    const kept = await as.mutation(api.rooms.create, room());
+    const kept = await make(as);
     await fill(t, kept.code, kept.token);
     const before = await counts(t);
-    const target = await as.mutation(api.rooms.create, room());
+    const target = await make(as);
     const guest = await fill(t, target.code, target.token);
 
     await expect(t.mutation(api.rooms.remove, { code: target.code, token: guest })).rejects.toThrow("ホストだけ");
@@ -97,10 +109,10 @@ describe("会議の削除", () => {
     const t = setup();
     const { as } = await signUp(t, "a");
     for (let i = 0; i < 3; i++) {
-      const { code, token } = await as.mutation(api.rooms.create, room());
+      const { code, token } = await make(as);
       await as.mutation(api.rooms.remove, { code, token });
     }
-    await expect(as.mutation(api.rooms.create, room())).rejects.toThrow("1日3つまで");
+    expect(await as.mutation(api.rooms.create, room())).toEqual({ limited: expect.stringContaining("1日3つまで") });
     vi.setSystemTime(Date.now() + DAY + 1000);
     expect(await as.query(api.rooms.myQuota, {})).toMatchObject({ used: 0 });
   });
@@ -111,10 +123,10 @@ describe("アカウントの削除", () => {
     const t = setup();
     const a = await signUp(t, "a");
     const b = await signUp(t, "b");
-    const other = await b.as.mutation(api.rooms.create, room());
+    const other = await make(b.as);
     await fill(t, other.code, other.token);
     const before = await counts(t);
-    const mine = await a.as.mutation(api.rooms.create, room());
+    const mine = await make(a.as);
     await fill(t, mine.code, mine.token);
 
     await expect(t.mutation(api.users.deleteAccount, {})).rejects.toThrow("ログイン");
@@ -274,5 +286,51 @@ describe("管理画面", () => {
     expect(await as.mutation(api.admin.verifyCode, { code: c2 })).toBe(false);
     for (let i = 0; i < 3; i++) await code(t, as);
     await expect(as.mutation(api.admin.requestCode, {})).rejects.toThrow("続いて");
+  });
+
+  it("使われ方を数え、断った操作も記録し、会議を消しても数字は残る", async () => {
+    const t = setup();
+    const { as } = await login(t, "a", "owner@example.com");
+    await as.mutation(api.admin.verifyCode, { code: await code(t, as) });
+    const { code: c, token } = await make(as);
+    const guest = await join(t, c);
+    for (let i = 0; i < 5; i++) await t.mutation(api.rooms.saveIdea, { code: c, token, title: `案${i}`, body: "" });
+    expect(await t.mutation(api.rooms.saveIdea, { code: c, token, title: "6つ目", body: "" })).toHaveProperty(
+      "limited",
+    );
+    for (let i = 0; i < 10; i++) await join(t, c);
+    expect(await t.mutation(api.rooms.join, { code: c, name: "13人目" })).toHaveProperty("limited");
+
+    vi.stubEnv("AI_MOCK", "1");
+    await t.mutation(api.rooms.host, { code: c, token, action: "close" });
+    const { roomId, ideaIds } = await t.run(async (ctx) => {
+      const r = (await ctx.db.query("rooms").first())!;
+      const ideas = await ctx.db.query("ideas").collect();
+      await ctx.db.patch(r._id, { phase: "judging", aiAttempts: 2 });
+      return { roomId: r._id, ideaIds: ideas.map((i) => i._id) };
+    });
+    expect(await as.query(api.admin.overview, {})).toMatchObject({ stalledRooms: 1, openInquiries: 0 });
+    await t.run(async (ctx) => {
+      const host = (await ctx.db.query("members").collect()).find((m) => m.isHost)!;
+      await ctx.db.patch(roomId, { phase: "voting", shortlist: [ideaIds[0]], participants: [host._id] });
+    });
+    await t.mutation(api.rooms.vote, { code: c, token, approved: [ideaIds[0]] });
+    await t.mutation(api.rooms.remove, { code: c, token });
+
+    const { totals, daily } = await as.query(api.admin.stats, { days: 7 });
+    expect(totals).toEqual({
+      created: 1,
+      closed: 1,
+      closedMembers: 12,
+      closedIdeas: 5,
+      "decided:approval": 1,
+      "limit:ideas": 1,
+      "limit:members": 1,
+    });
+    expect(daily).toHaveLength(7);
+    expect(daily.at(-1)).toMatchObject({ created: 1, decided: 1 });
+    expect(guest.code).toBe(c);
+    await expect(t.query(api.admin.stats, { days: 7 })).rejects.toThrow("権限");
+    await expect(t.query(api.admin.overview, {})).rejects.toThrow("権限");
   });
 });

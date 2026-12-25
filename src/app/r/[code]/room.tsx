@@ -6,7 +6,15 @@ import type { FunctionReturnType } from "convex/server";
 import { useMemo, useState, useSyncExternalStore } from "react";
 import { api } from "../../../../convex/_generated/api";
 import type { Id } from "../../../../convex/_generated/dataModel";
-import { errorText, parseSession, readSessionRaw, saveSession, subscribeSession, type Session } from "@/lib/client";
+import {
+  errorText,
+  parseSession,
+  readSessionRaw,
+  saveSession,
+  subscribeSession,
+  unwrap,
+  type Session,
+} from "@/lib/client";
 import { Collecting } from "./collecting";
 import { Header } from "./header";
 import { Decided, Feedback, Tie, Working } from "./phases";
@@ -37,7 +45,7 @@ function useAct(code: string, token: string) {
         id: d.id as Id<"ideas"> | undefined,
         title: d.title,
         body: d.body,
-      }),
+      }).then(unwrap),
     deleteIdea: (id: string) => deleteIdea({ ...s, id: id as Id<"ideas"> }),
     updateMe: (p: { mustHaves?: string[]; ready?: boolean }) => updateMe({ ...s, ...p }),
     vote: (approved: string[]) => vote({ ...s, approved: approved as Id<"ideas">[] }),
@@ -119,7 +127,7 @@ function Join({ code, onJoined }: { code: string; onJoined: (s: Session) => void
                     e.preventDefault();
                     setBusy(true);
                     try {
-                      onJoined(await join({ code, name }));
+                      onJoined(unwrap(await join({ code, name })));
                     } catch (err) {
                       setError(errorText(err));
                       setBusy(false);

@@ -73,7 +73,9 @@ export const assist = action({
   handler: async (ctx, { code, token, text }): Promise<{ title: string; body: string }> => {
     const memo = text.trim().slice(0, 1200);
     if (!memo) throw new ConvexError("メモを入力してください");
-    const { memberId, theme } = await ctx.runMutation(internal.engine.claimAssist, { code, token });
+    const claim = await ctx.runMutation(internal.engine.claimAssist, { code, token });
+    if ("limited" in claim) throw new ConvexError(claim.limited);
+    const { memberId, theme } = claim;
     try {
       if (aiMock()) {
         return {

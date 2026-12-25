@@ -43,6 +43,13 @@ export default defineSchema({
     done: v.boolean(),
   }).index("by_done", ["done"]),
 
+  // 日ごとの件数だけを残す（誰の、どの会議かは持たない）。会議が削除されても数字は変わらない
+  dailyStats: defineTable({
+    day: v.string(),
+    key: v.string(),
+    count: v.number(),
+  }).index("by_day_key", ["day", "key"]),
+
   adminSessions: defineTable({
     sessionId: v.string(),
     codeHash: v.optional(v.string()),
@@ -85,6 +92,7 @@ export default defineSchema({
     judgeCount: v.optional(v.number()),
   })
     .index("by_code", ["code"])
+    .index("by_phase", ["phase", "aiAttempts"])
     .index("by_owner", ["ownerId"]),
 
   members: defineTable({

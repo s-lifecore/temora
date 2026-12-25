@@ -42,14 +42,17 @@ describe("AI の上限", () => {
   it("1人の上限と、会議全体の上限で止まる", async () => {
     const { t, code, token } = await setup();
     const tokens = [token];
-    while (tokens.length < 12) tokens.push((await t.mutation(api.rooms.join, { code, name: "参加者" })).token);
+    while (tokens.length < 12) {
+      const res = await t.mutation(api.rooms.join, { code, name: "参加者" });
+      if ("limited" in res) throw new Error(res.limited);
+      tokens.push(res.token);
+    }
     let ok = 0;
     for (const token of tokens) {
       for (let i = 0; i < assistPerMember + 1; i++) {
-        await t.mutation(internal.engine.claimAssist, { code, token }).then(
-          () => ok++,
-          () => {},
-        );
+        await t.mutation(internal.engine.claimAssist, { code, token }).then((r) => {
+          if (!("limited" in r)) ok++;
+        });
       }
       expect(ok).toBeLessThanOrEqual(assistPerMember * (tokens.indexOf(token) + 1));
     }
@@ -82,6 +85,8 @@ describe("AI の上限", () => {
     vi.stubEnv("AI_DAILY_LIMIT", "1");
     const { t, code, token } = await setup();
     await t.mutation(internal.engine.claimAssist, { code, token });
-    await expect(t.mutation(internal.engine.claimAssist, { code, token })).rejects.toThrow("いまは AI で");
+    expect(await t.mutation(internal.engine.claimAssist, { code, token })).toEqual({
+      limited: expect.stringContaining("いまは AI で"),
+    });
   });
 });

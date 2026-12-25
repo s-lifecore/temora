@@ -9,6 +9,7 @@ import { errorText } from "@/lib/client";
 import { INQUIRY_KINDS } from "@/lib/inquiry";
 import { formatDateTime } from "@/lib/time";
 import { GoogleButton } from "../google-button";
+import { Stats } from "./stats";
 
 export function Admin() {
   const { isAuthenticated, isLoading } = useConvexAuth();
@@ -113,7 +114,6 @@ function CodeForm() {
 function Dashboard() {
   const [done, setDone] = useState(false);
   const items = useQuery(api.admin.inquiries, { done });
-  const usage = useQuery(api.admin.usage);
   const update = useMutation(api.admin.setDone);
   const remove = useMutation(api.admin.removeInquiry);
   const [error, setError] = useState("");
@@ -124,11 +124,8 @@ function Dashboard() {
 
   return (
     <>
-      {usage && (
-        <p className="text-sm text-muted">
-          今日の AI 利用：{usage.used} / {usage.limit}回
-        </p>
-      )}
+      <Stats />
+      <h2 className="pt-3 font-bold">お問い合わせ</h2>
       <div className="flex gap-2" role="group" aria-label="お問い合わせの絞り込み">
         {[false, true].map((d) => (
           <button

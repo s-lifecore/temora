@@ -4,7 +4,8 @@ import { v } from "convex/values";
 import { components, internal } from "./_generated/api";
 import { env, internalAction, internalMutation, mutation, query, type QueryCtx } from "./_generated/server";
 import { postToDiscord } from "./discord";
-import { aiDailyLimit, aiUsedToday, fail, sha256 } from "./model";
+import { AUTO_AI_ATTEMPTS, aiDailyLimit, fail, sha256 } from "./model";
+import { lastDays, type StatKey } from "./stats";
 
 const CODE_TTL = 10 * MINUTE;
 const ADMIN_TTL = 12 * HOUR;
@@ -121,11 +122,52 @@ export const inquiries = query({
   },
 });
 
-export const usage = query({
+export const overview = query({
   args: {},
   handler: async (ctx) => {
     await requireAdmin(ctx);
-    return { used: await aiUsedToday(ctx), limit: aiDailyLimit() };
+    const open = await ctx.db
+      .query("inquiries")
+      .withIndex("by_done", (q) => q.eq("done", false))
+      .take(100);
+    const stalled = await Promise.all(
+      (["judging", "revising"] as const).map((phase) =>
+        ctx.db
+          .query("rooms")
+          .withIndex("by_phase", (q) => q.eq("phase", phase).gte("aiAttempts", AUTO_AI_ATTEMPTS))
+          .take(100),
+      ),
+    );
+    return { openInquiries: open.length, stalledRooms: stalled.flat().length, aiLimit: aiDailyLimit() };
+  },
+});
+
+export const stats = query({
+  args: { days: v.union(v.literal(7), v.literal(30), v.literal(90)) },
+  handler: async (ctx, { days }) => {
+    await requireAdmin(ctx);
+    const range = lastDays(days);
+    const rows = await ctx.db
+      .query("dailyStats")
+      .withIndex("by_day_key", (q) => q.gte("day", range[0]))
+      .collect();
+    const ai = await ctx.db
+      .query("aiUsage")
+      .withIndex("by_day", (q) => q.gte("day", range[0]))
+      .collect();
+    const totals: Partial<Record<StatKey, number>> = {};
+    const daily = new Map(range.map((day) => [day, { day, created: 0, decided: 0, ai: 0 }]));
+    for (const { day, key, count } of rows) {
+      totals[key as StatKey] = (totals[key as StatKey] ?? 0) + count;
+      const d = daily.get(day);
+      if (d && key === "created") d.created += count;
+      if (d && key.startsWith("decided:")) d.decided += count;
+    }
+    for (const { day, count } of ai) {
+      const d = daily.get(day);
+      if (d) d.ai = count;
+    }
+    return { totals, daily: [...daily.values()] };
   },
 });
 

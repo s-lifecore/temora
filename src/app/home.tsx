@@ -6,7 +6,7 @@ import { useAuthActions } from "@convex-dev/auth/react";
 import { useConvexAuth, useMutation, useQuery } from "convex/react";
 import { useState } from "react";
 import { api } from "../../convex/_generated/api";
-import { errorText, saveSession } from "@/lib/client";
+import { errorText, saveSession, unwrap } from "@/lib/client";
 import { DEFAULT_DESIGN, DESIGNS, type Design } from "@/lib/designs";
 import { formatDateTime, nextHour, toLocalInput } from "@/lib/time";
 import { GoogleButton } from "./google-button";
@@ -208,7 +208,7 @@ function CreateForm({ design, onDesign }: { design: Design; onDesign: (d: Design
     setError("");
     try {
       const { collectAt, ...rest } = form;
-      const res = await createRoom({
+      const created = await createRoom({
         ...rest,
         design,
         collectDeadline: new Date(collectAt).getTime(),
@@ -217,6 +217,7 @@ function CreateForm({ design, onDesign }: { design: Design; onDesign: (d: Design
           .map((s) => s.trim())
           .filter(Boolean),
       });
+      const res = unwrap(created);
       saveSession(res.code, { memberId: res.memberId, token: res.token });
       router.push(`/r/${res.code}`);
     } catch (err) {

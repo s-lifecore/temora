@@ -48,6 +48,11 @@ export function subscribeSession(cb: () => void): () => void {
   };
 }
 
+export function unwrap<T>(result: T): Exclude<T, { limited: string }> {
+  if (result && typeof result === "object" && "limited" in result) throw new ConvexError(String(result.limited));
+  return result as Exclude<T, { limited: string }>;
+}
+
 export function errorText(e: unknown): string {
   if (e instanceof ConvexError) return String(e.data);
   return "エラーが起きました。少し待ってからもう一度試してください";

@@ -17,6 +17,7 @@ import type * as discord from "../discord.js";
 import type * as engine from "../engine.js";
 import type * as model from "../model.js";
 import type * as rooms from "../rooms.js";
+import type * as stats from "../stats.js";
 import type * as users from "../users.js";
 
 import type {
@@ -35,6 +36,7 @@ declare const fullApi: ApiFromModules<{
   engine: typeof engine;
   model: typeof model;
   rooms: typeof rooms;
+  stats: typeof stats;
   users: typeof users;
 }>;
 

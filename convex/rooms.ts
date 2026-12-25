@@ -31,6 +31,7 @@ import {
   startJudging,
   text,
 } from "./model";
+import { bump } from "./stats";
 import { DEFAULT_PLAN, planOf, type PlanId } from "../src/lib/plans";
 import { MAX_MUST_HAVES, tally, threshold } from "../src/lib/rules";
 import { design } from "./schema";
@@ -47,6 +48,9 @@ const createArgs = {
   collectDeadline: v.number(),
   voteHours: v.number(),
 };
+
+// 例外にすると「上限に当たった」記録まで巻き戻るので、上限だけは戻り値で返す（画面側は unwrap で例外に直す）
+const limited = (message: string) => ({ limited: message });
 
 async function createRoom(
   ctx: MutationCtx,
@@ -113,8 +117,11 @@ export const create = mutation({
     if (!owner) fail("会議を作るにはログインしてください");
     const planId = owner.plan ?? DEFAULT_PLAN;
     const plan = planOf(planId);
-    if ((await roomsCreatedToday(ctx, ownerId)) >= plan.roomsPerDay)
-      fail(`会議を作れるのは1日${plan.roomsPerDay}つまでです。時間をおいてから作ってください`);
+    if ((await roomsCreatedToday(ctx, ownerId)) >= plan.roomsPerDay) {
+      await bump(ctx, "limit:rooms");
+      return limited(`会議を作れるのは1日${plan.roomsPerDay}つまでです。時間をおいてから作ってください`);
+    }
+    await bump(ctx, "created");
     return createRoom(ctx, args, { id: ownerId, plan: planId });
   },
 });
@@ -153,7 +160,10 @@ export const join = mutation({
     const room = await roomByCode(ctx, code);
     if (room.phase !== "collecting") fail("案の受付が終わったので、新しく参加できません");
     const { maxMembers } = planOf(room.plan);
-    if ((await membersOf(ctx, room._id)).length >= maxMembers) fail(`この会議に参加できるのは${maxMembers}人までです`);
+    if ((await membersOf(ctx, room._id)).length >= maxMembers) {
+      await bump(ctx, "limit:members");
+      return limited(`この会議に参加できるのは${maxMembers}人までです`);
+    }
     const token = randomToken();
     const memberId = await ctx.db.insert("members", {
       roomId: room._id,
@@ -170,7 +180,7 @@ export const join = mutation({
 
 export const saveIdea = mutation({
   args: { ...session, id: v.optional(v.id("ideas")), title: v.string(), body: v.string() },
-  handler: async (ctx, { code, token, id, title, body }) => {
+  handler: async (ctx, { code, token, id, title, body }): Promise<{ limited: string } | null> => {
     const { room, me } = await auth(ctx, code, token);
     requirePhase(room, "collecting");
     const fields = { title: text(title, "案の名前", 40, 1), body: text(body, "案の説明", 1200) };
@@ -178,12 +188,16 @@ export const saveIdea = mutation({
       const idea = await ctx.db.get(id);
       if (!idea || idea.memberId !== me._id) fail("案が見つかりません");
       await ctx.db.patch(id, fields);
-      return;
+      return null;
     }
     const mine = (await ideasOf(ctx, room._id)).filter((i) => i.memberId === me._id);
     const { maxIdeasPerMember } = planOf(room.plan);
-    if (mine.length >= maxIdeasPerMember) fail(`案は1人${maxIdeasPerMember}つまでです`);
+    if (mine.length >= maxIdeasPerMember) {
+      await bump(ctx, "limit:ideas");
+      return limited(`案は1人${maxIdeasPerMember}つまでです`);
+    }
     await ctx.db.insert("ideas", { roomId: room._id, memberId: me._id, round: 1, ...fields });
+    return null;
   },
 });
 
@@ -278,6 +292,7 @@ export const host = mutation({
 
     if (action === "pick") {
       if (room.phase !== "tie" || !ideaId || !room.tieIds.includes(ideaId)) fail("同数の案の中から選んでください");
+      await bump(ctx, "decided:manual");
       await ctx.db.patch(room._id, { phase: "decided", decidedIdeaId: ideaId, decidedBy: "manual" });
     }
   },
