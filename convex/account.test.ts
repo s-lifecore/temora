@@ -287,11 +287,12 @@ describe("管理画面", () => {
     for (let i = 0; i < 5; i++) expect(await as.mutation(api.admin.verifyCode, { code: wrong })).toBe(false);
     expect(await as.mutation(api.admin.verifyCode, { code: c })).toBe(false);
 
-    const c2 = await code(t, as);
-    vi.setSystemTime(Date.now() + 11 * 60_000);
-    expect(await as.mutation(api.admin.verifyCode, { code: c2 })).toBe(false);
+    // 発行の枠はランダムな時刻に切り替わるので、時計を進める前に回数を確かめる
     for (let i = 0; i < 3; i++) await code(t, as);
+    const last = await code(t, as);
     await expect(as.mutation(api.admin.requestCode, {})).rejects.toThrow("続いて");
+    vi.setSystemTime(Date.now() + 11 * 60_000);
+    expect(await as.mutation(api.admin.verifyCode, { code: last })).toBe(false);
   });
 
   it("使われ方を数え、断った操作も記録し、会議を消しても数字は残る", async () => {
