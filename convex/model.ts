@@ -21,6 +21,8 @@ export const aiDailyLimit = () => {
   return raw && Number.isFinite(n) && n >= 0 ? n : 300;
 };
 export const AI_LIMIT_MESSAGE = "AI_DAILY_LIMIT";
+export const ROOM_ASSIST_LIMIT_MESSAGE =
+  "この会議で AI に整えてもらえる回数を使い切りました。案は手で書いて出してください";
 export const AI_LIMIT_ASSIST_MESSAGE = "いまは AI で整えられません。案は手で書いて出してください";
 
 const jstDay = (t = Date.now()) => new Date(t + 9 * HOUR).toISOString().slice(0, 10);

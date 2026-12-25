@@ -247,6 +247,8 @@ export const sendFeedback = mutation({
   },
 });
 
+const stalled = (room: Doc<"rooms">) => room.aiAttempts >= AUTO_AI_ATTEMPTS;
+
 export const host = mutation({
   args: {
     ...session,
@@ -267,6 +269,7 @@ export const host = mutation({
 
     if (action === "retry") {
       if (room.phase !== "judging" && room.phase !== "revising") fail("やり直す処理がありません");
+      if (!stalled(room)) fail("AI の処理が止まっているときだけ、やり直せます");
       await ctx.db.patch(room._id, { aiAttempts: 0, aiError: undefined });
       await scheduleAi(ctx, room._id, room.phase, room.round);
     }
@@ -277,8 +280,6 @@ export const host = mutation({
     }
   },
 });
-
-const stalled = (room: Doc<"rooms">) => room.aiAttempts >= AUTO_AI_ATTEMPTS;
 
 export const manualJudge = mutation({
   args: {

@@ -55,6 +55,8 @@ export default defineSchema({
     modelUsed: v.optional(v.string()),
     aiError: v.optional(v.string()),
     aiAttempts: v.number(),
+    assistCount: v.optional(v.number()),
+    judgeCount: v.optional(v.number()),
   })
     .index("by_code", ["code"])
     .index("by_owner", ["ownerId"]),

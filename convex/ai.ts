@@ -2,7 +2,7 @@
 
 import Anthropic from "@anthropic-ai/sdk";
 import { betaZodOutputFormat } from "@anthropic-ai/sdk/helpers/beta/zod";
-import { v } from "convex/values";
+import { ConvexError, v } from "convex/values";
 import { z } from "zod";
 import { internal } from "./_generated/api";
 import type { Id } from "./_generated/dataModel";
@@ -72,6 +72,7 @@ export const assist = action({
   args: { code: v.string(), token: v.string(), text: v.string() },
   handler: async (ctx, { code, token, text }): Promise<{ title: string; body: string }> => {
     const memo = text.trim().slice(0, 1200);
+    if (!memo) throw new ConvexError("メモを入力してください");
     const { memberId, theme } = await ctx.runMutation(internal.engine.claimAssist, { code, token });
     try {
       if (aiMock()) {

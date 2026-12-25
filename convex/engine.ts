@@ -7,6 +7,7 @@ import {
   AI_LIMIT_MESSAGE,
   AI_RETRY_DELAY_MS,
   AUTO_AI_ATTEMPTS,
+  ROOM_ASSIST_LIMIT_MESSAGE,
   auth,
   axesOf,
   claimAiCall,
@@ -152,7 +153,11 @@ export const claimAi = internalMutation({
   handler: async (ctx, { roomId, phase, round }) => {
     const room = await ctx.db.get(roomId);
     if (!room || room.phase !== phase || room.round !== round) return false;
-    if (await claimAiCall(ctx)) return true;
+    const used = room.judgeCount ?? 0;
+    if (used < planOf(room.plan).judgePerRoom && (await claimAiCall(ctx))) {
+      await ctx.db.patch(roomId, { judgeCount: used + 1 });
+      return true;
+    }
     await ctx.db.patch(roomId, { aiError: AI_LIMIT_MESSAGE, aiAttempts: AUTO_AI_ATTEMPTS });
     return false;
   },
@@ -163,9 +168,12 @@ export const claimAssist = internalMutation({
   handler: async (ctx, { code, token }) => {
     const { room, me } = await auth(ctx, code, token);
     requirePhase(room, "collecting");
-    const limit = planOf(room.plan).assistPerMember;
+    const { assistPerMember: limit, assistPerRoom } = planOf(room.plan);
     if (me.assistCount >= limit) fail(`AI で整えられるのは1人${limit}回までです`);
+    const used = room.assistCount ?? 0;
+    if (used >= assistPerRoom) fail(ROOM_ASSIST_LIMIT_MESSAGE);
     if (!(await claimAiCall(ctx))) fail(AI_LIMIT_ASSIST_MESSAGE);
+    await ctx.db.patch(room._id, { assistCount: used + 1 });
     await ctx.db.patch(me._id, { assistCount: me.assistCount + 1 });
     return { memberId: me._id, theme: room.theme };
   },
