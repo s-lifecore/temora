@@ -106,16 +106,21 @@ describe("会議の削除", () => {
     expect(await counts(t)).toEqual(before);
   });
 
-  it("消しても、1日に作れる数は戻らない", async () => {
+  it("消しても1日に作れる数は戻らず、日本時間の0時に戻る", async () => {
     const t = setup();
+    vi.setSystemTime(new Date("2030-01-01T22:00:00+09:00"));
     const { as } = await signUp(t, "a");
     for (let i = 0; i < 3; i++) {
       const { code, token } = await make(as);
       await as.mutation(api.rooms.remove, { code, token });
     }
     expect(await as.mutation(api.rooms.create, room())).toEqual({ limited: expect.stringContaining("1日3つまで") });
-    vi.setSystemTime(Date.now() + DAY + 1000);
+    vi.setSystemTime(new Date("2030-01-01T23:59:59+09:00"));
+    expect(await as.query(api.rooms.myQuota, {})).toMatchObject({ used: 3 });
+    vi.setSystemTime(new Date("2030-01-02T00:00:00+09:00"));
     expect(await as.query(api.rooms.myQuota, {})).toMatchObject({ used: 0 });
+    await make(as);
+    expect(await as.query(api.rooms.myQuota, {})).toMatchObject({ used: 1 });
   });
 });
 

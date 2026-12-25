@@ -3,7 +3,7 @@ import { internal } from "./_generated/api";
 import type { Doc, Id } from "./_generated/dataModel";
 import type { MutationCtx, QueryCtx } from "./_generated/server";
 import { bump } from "./stats";
-import { jstDay } from "../src/lib/time";
+import { jstDay, jstDayStart } from "../src/lib/time";
 import { buildAxes, decide, shortlist, type MarkTable, type Outcome } from "../src/lib/rules";
 
 export const HOUR = 3_600_000;
@@ -45,7 +45,7 @@ export async function claimAiCall(ctx: MutationCtx): Promise<boolean> {
 }
 
 export async function roomsCreatedToday(ctx: QueryCtx, ownerId: Id<"users">): Promise<number> {
-  const since = Date.now() - 24 * HOUR;
+  const since = jstDayStart();
   const rooms = await ctx.db
     .query("rooms")
     .withIndex("by_owner", (q) => q.eq("ownerId", ownerId))

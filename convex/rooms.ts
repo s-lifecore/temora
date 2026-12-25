@@ -33,6 +33,7 @@ import {
 } from "./model";
 import { bump } from "./stats";
 import { DEFAULT_PLAN, planOf, type PlanId } from "../src/lib/plans";
+import { jstDayStart } from "../src/lib/time";
 import { MAX_MUST_HAVES, tally, threshold } from "../src/lib/rules";
 import { design } from "./schema";
 
@@ -119,7 +120,7 @@ export const create = mutation({
     const plan = planOf(planId);
     if ((await roomsCreatedToday(ctx, ownerId)) >= plan.roomsPerDay) {
       await bump(ctx, "limit:rooms");
-      return limited(`会議を作れるのは1日${plan.roomsPerDay}つまでです。時間をおいてから作ってください`);
+      return limited(`会議を作れるのは1日${plan.roomsPerDay}つまでです。日付が変わる0時（日本時間）から、また作れます`);
     }
     await bump(ctx, "created");
     return createRoom(ctx, args, { id: ownerId, plan: planId });
@@ -132,7 +133,8 @@ export const createForTest = internalMutation({
 });
 
 export const myQuota = query({
-  args: {},
+  // today は、0時をまたいで開いたままの画面で数え直すためだけのもの。上限の判定には使わない
+  args: { today: v.optional(v.string()) },
   handler: async (ctx) => {
     const userId = await getAuthUserId(ctx);
     if (!userId) return null;
@@ -305,7 +307,7 @@ export const remove = mutation({
     if (!me.isHost) fail("ホストだけができる操作です");
     const owner = room.ownerId && (await ctx.db.get(room.ownerId));
     if (owner) {
-      const since = Date.now() - 24 * HOUR;
+      const since = jstDayStart();
       const times = [...(owner.deletedRoomTimes ?? []), room._creationTime].filter((t) => t >= since);
       await ctx.db.patch(owner._id, { deletedRoomTimes: times });
     }

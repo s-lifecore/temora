@@ -7,6 +7,7 @@ import { useConvexAuth, useMutation, useQuery } from "convex/react";
 import { useState } from "react";
 import { api } from "../../convex/_generated/api";
 import { errorText, saveSession, unwrap } from "@/lib/client";
+import { useJstDay } from "@/lib/use-jst-day";
 import { DEFAULT_DESIGN, DESIGNS, type Design } from "@/lib/designs";
 import { formatDateTime, nextHour, toLocalInput } from "@/lib/time";
 import { GoogleButton } from "./google-button";
@@ -402,7 +403,7 @@ function SignInCard({ loading }: { loading: boolean }) {
 
 function Account() {
   const me = useQuery(api.users.me);
-  const quota = useQuery(api.rooms.myQuota);
+  const quota = useQuery(api.rooms.myQuota, { today: useJstDay() });
   const { signOut } = useAuthActions();
   const deleteAccount = useMutation(api.users.deleteAccount);
   const [error, setError] = useState("");

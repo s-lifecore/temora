@@ -22,6 +22,8 @@ const JST = 9 * 3_600_000;
 
 export const jstDay = (t = Date.now()) => new Date(t + JST).toISOString().slice(0, 10);
 
+export const jstDayStart = (t = Date.now()) => t - ((t + JST) % DAY);
+
 export const untilNextJstDay = (t = Date.now()) => DAY - ((t + JST) % DAY);
 
 export const daysUntil = (last: string, n: number) =>
