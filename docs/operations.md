@@ -44,6 +44,15 @@
 - 共有画像（OG 画像）：`src/app/og-image.tsx` で生成。文言は `src/app/og-text.ts`。**文言を変えたら `npm run og:font` で、画像用のフォント（使う文字だけを抜き出した Zen Maru Gothic）を作り直す**。フォントにない文字（例: ✕）は描画されないので、記号は図形で描く
 - スマホのホーム画面用アイコンは `src/app/apple-icon.tsx`
 
+## 規約・お問い合わせ・削除
+
+- 利用規約 `/terms`、プライバシーポリシー `/privacy`、お問い合わせ `/contact`。運営者名は `src/lib/site.ts` の `OPERATOR`
+- **扱う情報・外部サービス・解析ツールを増やしたら、プライバシーポリシーも直す**
+- お問い合わせは Convex の `inquiries` テーブルに入る（ダッシュボードで読む）。`CONTACT_DISCORD_WEBHOOK_URL` を Convex に設定すると、届いたことと種別だけを Discord に知らせる。**未設定だと誰にも通知されない**
+- 送信の上限：同じ宛先から1時間3件、全体で1時間20件（`convex/contact.ts`）
+- 「氏名と住所は求めに応じて遅滞なく答える」と書いているので、種別「個人情報について」には必ず対応する
+- 会議はホストが、アカウントは本人が画面から削除できる。**会議に関わるテーブルを増やしたら `convex/model.ts` の `deleteRoom` にも足す**
+
 ## セキュリティヘッダー
 
 - CSP などは `src/lib/security-headers.ts`（`next.config.ts` で適用）。**外部のスクリプト・画像・通信先（Stripe・解析など）を足すときは、ここに追加しないとブラウザで止められる**
