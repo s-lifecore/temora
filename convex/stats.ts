@@ -1,6 +1,8 @@
 import { jstDay } from "../src/lib/time";
 import type { MutationCtx } from "./_generated/server";
 
+export type AiKind = "assist" | "judge" | "revise";
+
 export type StatKey =
   | "created"
   | "closed"
@@ -8,7 +10,9 @@ export type StatKey =
   | "closedIdeas"
   | "revised"
   | `decided:${"approval" | "most" | "roulette" | "manual"}`
-  | `limit:${"rooms" | "members" | "ideas" | "assistMember" | "assistRoom" | "judge" | "aiDaily"}`;
+  | `limit:${"rooms" | "members" | "ideas" | "assistMember" | "assistRoom" | "judge" | "aiDaily"}`
+  | `ai:${"input" | "output" | "nano"}:${AiKind}`
+  | "ai:unpriced";
 
 export async function bump(ctx: MutationCtx, key: StatKey, by = 1) {
   const day = jstDay();

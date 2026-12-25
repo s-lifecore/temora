@@ -6,8 +6,9 @@ import { ConvexError, v } from "convex/values";
 import { z } from "zod";
 import { internal } from "./_generated/api";
 import type { Id } from "./_generated/dataModel";
-import { action, internalAction } from "./_generated/server";
+import { action, internalAction, type ActionCtx } from "./_generated/server";
 import { MOCK_MODEL, aiMock, aiModel } from "./model";
+import type { AiKind } from "./stats";
 import type { Axis, Mark } from "../src/lib/rules";
 
 const SYSTEM = [
@@ -30,28 +31,51 @@ export async function call<T extends z.ZodType>(
   schema: T,
   prompt: string,
   model: string = aiModel(),
+  onUsage?: (used: { model: string; input: number; output: number }) => Promise<void>,
 ): Promise<CallResult<z.infer<T>>> {
   client ??= new Anthropic();
   const started = Date.now();
   const withFallback = !model.startsWith("claude-haiku");
-  const res = await client.beta.messages.parse({
+  const format = betaZodOutputFormat(schema);
+  // parse() は、出力が途中で切れると使用量ごと失うので、create() で受けて自分で読み取る
+  const res = await client.beta.messages.create({
     model,
     max_tokens: 16000,
-    ...(withFallback ? { betas: ["server-side-fallback-2026-07-01"], fallbacks: "default" as const } : {}),
-    output_config: { effort: "medium", format: betaZodOutputFormat(schema) },
+    betas: ["structured-outputs-2025-12-15", ...(withFallback ? ["server-side-fallback-2026-07-01"] : [])],
+    ...(withFallback ? { fallbacks: "default" as const } : {}),
+    output_config: { effort: "medium", format },
     system: SYSTEM,
     messages: [{ role: "user", content: prompt }],
   });
+  const usage = { input: res.usage.input_tokens, output: res.usage.output_tokens };
+  await onUsage?.({ model: res.model, ...usage });
   if (res.stop_reason === "refusal") throw new Error("AI が応答を断りました");
   if (res.stop_reason === "max_tokens") throw new Error("AI の出力が長すぎて途中で切れました");
-  if (!res.parsed_output) throw new Error("AI の出力を読み取れませんでした");
+  const output = res.content.map((block) => (block.type === "text" ? block.text : "")).join("");
+  let data: z.infer<T>;
+  try {
+    data = format.parse(output);
+  } catch {
+    throw new Error("AI の出力を読み取れませんでした");
+  }
   return {
-    data: res.parsed_output,
+    data,
     model: res.model,
-    usage: { input: res.usage.input_tokens, output: res.usage.output_tokens },
+    usage,
     ms: Date.now() - started,
   };
 }
+
+// 記録に失敗しても、判定そのものは止めない
+const recorder =
+  (ctx: ActionCtx, kind: AiKind) =>
+  async (used: { model: string; input: number; output: number }): Promise<void> => {
+    try {
+      await ctx.runMutation(internal.engine.recordUsage, { kind, ...used });
+    } catch (e) {
+      console.error("AI の使用量を記録できませんでした", e);
+    }
+  };
 
 export const symbol = (raw: string, prefix: "I" | "A"): string => raw.match(new RegExp(`${prefix}\\d+`))?.[0] ?? raw;
 
@@ -96,6 +120,8 @@ export const assist = action({
           memo,
           "</memo>",
         ].join("\n"),
+        aiModel(),
+        recorder(ctx, "assist"),
       );
       return { title: data.title, body: templated(data) };
     } catch (e) {
@@ -167,7 +193,7 @@ export const judge = internalAction({
         if (!(await ctx.runMutation(internal.engine.claimAi, { roomId, phase: "judging", round }))) return;
         const ideaKey = new Map(input.ideas.map((idea, i) => [`I${i + 1}`, idea.id]));
         const axisKey = new Map(input.axes.map((axis, i) => [`A${i + 1}`, axis.id]));
-        const res = await call(JudgeSchema, judgePrompt(input));
+        const res = await call(JudgeSchema, judgePrompt(input), aiModel(), recorder(ctx, "judge"));
         model = res.model;
         items = [];
         for (const it of res.data.items) {
@@ -244,6 +270,8 @@ export const revise = internalAction({
             "- change: 元の案から何を変えたかを40字以内で",
             "すべての案を出し、idea には I1 のような記号を入れてください。",
           ].join("\n"),
+          aiModel(),
+          recorder(ctx, "revise"),
         );
         model = res.model;
         items = res.data.items

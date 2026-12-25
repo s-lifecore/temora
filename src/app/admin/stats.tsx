@@ -4,6 +4,7 @@ import { useQuery } from "convex/react";
 import type { FunctionReturnType } from "convex/server";
 import { useState } from "react";
 import { api } from "../../../convex/_generated/api";
+import { YEN_PER_DOLLAR, nanoToYen } from "@/lib/ai-cost";
 import { useJstDay } from "@/lib/use-jst-day";
 import { LineChart } from "./line-chart";
 
@@ -24,6 +25,12 @@ const DECIDED = [
   ["decided:most", "最多票"],
   ["decided:roulette", "ルーレット"],
   ["decided:manual", "ホスト"],
+] as const;
+
+const AI_KINDS = [
+  ["assist", "AI で整える"],
+  ["judge", "判定"],
+  ["revise", "改訂"],
 ] as const;
 
 const LIMITS = [
@@ -108,8 +115,16 @@ const plus = (n: number) => (n >= 100 ? "100+" : n);
 const ratio = (a: number, b: number) => (b ? `${Math.round((a / b) * 100)}%` : "–");
 const average = (a: number, b: number) => (b ? (a / b).toFixed(1) : "–");
 
+const yen = (nano: number) => {
+  const value = nanoToYen(nano);
+  return `${value.toLocaleString("ja-JP", { maximumFractionDigits: value < 10 ? 2 : 0 })}円`;
+};
+
 function Numbers({ totals }: { totals: StatsData["totals"] }) {
   const n = (key: keyof StatsData["totals"]) => totals[key] ?? 0;
+  const tokens = (type: "input" | "output" | "nano") =>
+    AI_KINDS.reduce((sum, [kind]) => sum + n(`ai:${type}:${kind}`), 0);
+  const nano = tokens("nano");
   const decided = DECIDED.reduce((sum, [key]) => sum + n(key), 0);
   return (
     <div className="space-y-3">
@@ -125,6 +140,22 @@ function Numbers({ totals }: { totals: StatsData["totals"] }) {
         <Breakdown title="決まり方" rows={DECIDED.map(([key, label]) => [label, n(key)])} />
         <Breakdown title="上限に当たった回数" rows={LIMITS.map(([key, label]) => [label, n(key)])} />
       </div>
+      <h3 className="pt-2 text-sm font-bold">AI のトークンと費用</h3>
+      <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+        <Tile label="入力トークン" value={tokens("input").toLocaleString()} />
+        <Tile label="出力トークン" value={tokens("output").toLocaleString()} />
+        <Tile label="費用の目安" value={yen(nano)} note={`$${(nano / 1e9).toFixed(4)}`} />
+        <Tile
+          label="1会議あたり"
+          value={n("closed") ? yen(nano / n("closed")) : "–"}
+          note="受付を終えた会議で割った額"
+        />
+      </div>
+      <Breakdown title="費用の内訳" rows={AI_KINDS.map(([kind, label]) => [label, yen(n(`ai:nano:${kind}`))])} />
+      <p className="text-xs leading-relaxed text-muted">
+        費用は公式の単価からの計算で、1ドル{YEN_PER_DOLLAR}円で換算。請求額は Anthropic Console で確認してください。
+        {n("ai:unpriced") > 0 && `単価を登録していないモデルの${n("ai:unpriced")}回分は、費用に入っていません。`}
+      </p>
     </div>
   );
 }
@@ -145,6 +176,14 @@ function Charts({ daily }: { daily: StatsData["daily"] }) {
         title="AI の利用回数"
         days={days}
         series={[{ label: "回", color: "var(--series-1)", values: daily.map((d) => d.ai) }]}
+      />
+      <LineChart
+        title="AI のトークン数"
+        days={days}
+        series={[
+          { label: "入力", color: "var(--series-1)", values: daily.map((d) => d.input) },
+          { label: "出力", color: "var(--series-2)", values: daily.map((d) => d.output) },
+        ]}
       />
     </div>
   );
@@ -173,7 +212,7 @@ function Tile({
   );
 }
 
-function Breakdown({ title, rows }: { title: string; rows: [string, number][] }) {
+function Breakdown({ title, rows }: { title: string; rows: [string, React.ReactNode][] }) {
   return (
     <div className="rounded-xl border border-line bg-card p-3 text-sm">
       <h3 className="mb-1 text-xs text-muted">{title}</h3>

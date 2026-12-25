@@ -158,12 +158,14 @@ export const stats = query({
       .withIndex("by_day", (q) => q.gte("day", range[0]))
       .collect();
     const totals: Partial<Record<StatKey, number>> = {};
-    const daily = new Map(range.map((day) => [day, { day, created: 0, decided: 0, ai: 0 }]));
+    const daily = new Map(range.map((day) => [day, { day, created: 0, decided: 0, ai: 0, input: 0, output: 0 }]));
     for (const { day, key, count } of rows) {
       totals[key as StatKey] = (totals[key as StatKey] ?? 0) + count;
       const d = daily.get(day);
       if (d && key === "created") d.created += count;
       if (d && key.startsWith("decided:")) d.decided += count;
+      if (d && key.startsWith("ai:input:")) d.input += count;
+      if (d && key.startsWith("ai:output:")) d.output += count;
     }
     for (const { day, count } of ai) {
       const d = daily.get(day);

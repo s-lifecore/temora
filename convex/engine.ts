@@ -2,6 +2,7 @@ import { v } from "convex/values";
 import { internalMutation, internalQuery } from "./_generated/server";
 import { mark, phase } from "./schema";
 import { bump, type StatKey } from "./stats";
+import { costNano } from "../src/lib/ai-cost";
 import { planOf } from "../src/lib/plans";
 import {
   AI_LIMIT_ASSIST_MESSAGE,
@@ -189,5 +190,21 @@ export const refundAssist = internalMutation({
   handler: async (ctx, { memberId }) => {
     const me = await ctx.db.get(memberId);
     if (me && me.assistCount > 0) await ctx.db.patch(memberId, { assistCount: me.assistCount - 1 });
+  },
+});
+
+export const recordUsage = internalMutation({
+  args: {
+    kind: v.union(v.literal("assist"), v.literal("judge"), v.literal("revise")),
+    model: v.string(),
+    input: v.number(),
+    output: v.number(),
+  },
+  handler: async (ctx, { kind, model, input, output }) => {
+    await bump(ctx, `ai:input:${kind}`, input);
+    await bump(ctx, `ai:output:${kind}`, output);
+    const nano = costNano(model, input, output);
+    if (nano === null) await bump(ctx, "ai:unpriced");
+    else await bump(ctx, `ai:nano:${kind}`, nano);
   },
 });

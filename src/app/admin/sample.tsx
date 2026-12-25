@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import type { Id } from "../../../convex/_generated/dataModel";
+import { costNano } from "@/lib/ai-cost";
 import { daysUntil } from "@/lib/time";
 import { useJstDay } from "@/lib/use-jst-day";
 import { Inquiries, type Inquiry } from "./admin";
@@ -24,6 +25,7 @@ const INQUIRIES = () => [
 ];
 
 const LIMIT = 300;
+const PRICE = { input: costNano("claude-haiku-5-5", 1, 0) ?? 0, output: costNano("claude-haiku-5-5", 0, 1) ?? 0 };
 
 export function Sample() {
   const today = useJstDay();
@@ -34,10 +36,19 @@ export function Sample() {
   const daily = daysUntil(today, days).map((day) => {
     const n = Date.parse(day) / 86_400_000;
     const created = Math.round(3 + 2 * Math.sin(n / 3) + (n % 3));
-    return { day, created, decided: Math.round(created * 0.7), ai: created * 9 + (n % 7) * 3 };
+    const ai = created * 9 + (n % 7) * 3;
+    return { day, created, decided: Math.round(created * 0.7), ai, input: ai * 1100, output: ai * 900 };
   });
-  const sum = (key: "created" | "decided") => daily.reduce((total, d) => total + d[key], 0);
+  const sum = (key: "created" | "decided" | "input" | "output") => daily.reduce((total, d) => total + d[key], 0);
   const [created, decided] = [sum("created"), sum("decided")];
+  const usage = (kind: "assist" | "judge" | "revise", share: number) => {
+    const [input, output] = [Math.round(sum("input") * share), Math.round(sum("output") * share)];
+    return {
+      [`ai:input:${kind}`]: input,
+      [`ai:output:${kind}`]: output,
+      [`ai:nano:${kind}`]: input * PRICE.input + output * PRICE.output,
+    };
+  };
   const closed = Math.round((created + decided) / 2);
   const most = Math.round(decided * 0.2);
   const roulette = Math.round(decided * 0.1);
@@ -61,6 +72,9 @@ export function Sample() {
             "decided:roulette": roulette,
             "limit:rooms": days / 7 > 2 ? 6 : 1,
             "limit:ideas": 2,
+            ...usage("assist", 0.3),
+            ...usage("judge", 0.6),
+            ...usage("revise", 0.1),
           },
         }}
       />

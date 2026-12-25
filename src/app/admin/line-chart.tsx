@@ -14,6 +14,7 @@ export function niceMax(max: number): number {
   return [1, 2, 4, 6, 8, 10].map((m) => m * base).find((m) => m >= max && m % 2 === 0) ?? max;
 }
 
+const compact = new Intl.NumberFormat("ja-JP", { notation: "compact" });
 const short = (day: string) => `${Number(day.slice(5, 7))}/${Number(day.slice(8, 10))}`;
 
 export function LineChart({ title, days, series }: { title: string; days: string[]; series: Series[] }) {
@@ -69,7 +70,7 @@ export function LineChart({ title, days, series }: { title: string; days: string
             <g key={v}>
               <line x1={PAD.left} x2={W - PAD.right} y1={y(v)} y2={y(v)} stroke="var(--line)" />
               <text x={PAD.left - 7} y={y(v) + 4} textAnchor="end" fontSize="12" fill="var(--muted)">
-                {v}
+                {compact.format(v)}
               </text>
             </g>
           ))}
@@ -125,7 +126,7 @@ export function LineChart({ title, days, series }: { title: string; days: string
             {series.map((s) => (
               <p key={s.label} className="flex items-center gap-1.5">
                 <span className="h-0.5 w-3 rounded" style={{ background: s.color }} />
-                <b>{s.values[active]}</b>
+                <b>{s.values[active].toLocaleString()}</b>
                 <span className="text-muted">{s.label}</span>
               </p>
             ))}
@@ -151,7 +152,7 @@ export function LineChart({ title, days, series }: { title: string; days: string
                 <tr key={day} className="border-t border-line">
                   <td className="py-0.5 text-left">{short(day)}</td>
                   {series.map((s) => (
-                    <td key={s.label}>{s.values[i]}</td>
+                    <td key={s.label}>{s.values[i].toLocaleString()}</td>
                   ))}
                 </tr>
               ))}
